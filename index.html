@@ -44,7 +44,8 @@ body.modo-leve{
 body.modo-leve #info,body.modo-leve .nav-esq,body.modo-leve .nav-dir,body.modo-leve .barra,
 body.modo-leve .btn-mapa-ctrl,body.modo-leve .btn-abrir-painel,body.modo-leve .legenda-mapa,
 body.modo-leve #popBuscaMapa,body.modo-leve #menuUsuario,body.modo-leve #painelNotif,
-body.modo-leve #menuGrupoCustom,body.modo-leve .adm-card,body.modo-leve .banner-novo,body.modo-leve .menu-adm-lista{
+body.modo-leve #menuGrupoCustom,body.modo-leve .adm-card,body.modo-leve .banner-novo,body.modo-leve .menu-adm-lista,
+body.modo-leve #wrapLogin .card{
   backdrop-filter:none;-webkit-backdrop-filter:none;
 }
 *{box-sizing:border-box}
@@ -52,13 +53,27 @@ html,body{height:100%}
 body{margin:0;font-family:'Radio Canada Big',system-ui,-apple-system,sans-serif;background:var(--bg-base);color:var(--text-primary);overscroll-behavior:none}
 button,input,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.wrap{width:100%;max-width:440px;margin:0 auto;padding:16px}
-h1{font-size:1.35rem;font-weight:700;letter-spacing:-.01em;margin:8px 0 16px}
+#wrapLogin{min-height:100dvh;width:100%;max-width:none;margin:0;padding:24px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;background-color:var(--bg-base);background-image:linear-gradient(rgba(173,198,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(173,198,255,.045) 1px,transparent 1px),radial-gradient(circle at 50% 24%,rgba(77,142,255,.12),transparent 60%);background-size:36px 36px,36px 36px,100% 100%}
+.login-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;text-align:center}
+.login-pin-wrap{width:48px;height:48px;border-radius:16px;background:rgba(173,198,255,.12);border:1px solid var(--glass-border);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--glass-shadow)}
+h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em;margin:0;text-align:center}
 .card{background:var(--surface-container);border:1px solid var(--glass-border);border-radius:20px;padding:18px;margin-bottom:12px;box-shadow:var(--glass-shadow)}
+#wrapLogin .card{width:100%;max-width:412px;background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;padding:22px;margin-bottom:0;box-shadow:var(--glass-shadow)}
 label{display:block;font-size:.85rem;color:var(--text-secondary);margin:10px 0 4px;font-weight:600}
 input,select{width:100%;padding:11px 14px;font-size:.96rem;border:1px solid var(--glass-border);border-radius:12px;background:var(--surface-lowest);color:var(--text-primary);transition:background-color 120ms ease-out,opacity 120ms ease-out}
+#wrapLogin input{font-size:16px}
 input:focus,select:focus{border-color:var(--primary)}
-#lSenha{font-family:'Spline Sans Mono',monospace;font-variant-numeric:tabular-nums}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{
+  -webkit-box-shadow:0 0 0 1000px #191B23 inset;
+  -webkit-text-fill-color:#E1E2EC;
+  caret-color:#E1E2EC;
+  transition:background-color 5000s ease-in-out 0s;
+}
+.campo-senha-wrap{position:relative;display:flex;align-items:center}
+#lSenha{font-family:'Spline Sans Mono',monospace;font-variant-numeric:tabular-nums;padding-right:46px}
+.btn-ver-senha{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;min-width:38px;height:38px;min-height:38px;margin:0;padding:0;border-radius:10px;background:transparent;color:var(--text-secondary);border:0;display:inline-flex;align-items:center;justify-content:center}
+.btn-ver-senha:hover{background:var(--surface-highest);color:var(--primary)}
+.btn-ver-senha:active{transform:translateY(-50%) scale(.96)}
 button{width:100%;padding:11px 18px;margin-top:14px;font-size:.94rem;border:0;border-radius:12px;background:var(--primary);color:var(--on-primary);font-weight:700;cursor:pointer;transition:opacity 120ms ease-out,background-color 120ms ease-out,transform 120ms ease-out;min-height:42px}
 button:active{transform:scale(.99)}
 button.sec{background:var(--surface-high);color:var(--text-primary);border:1px solid var(--glass-border)}
@@ -90,7 +105,7 @@ button:disabled{opacity:.55;cursor:default}
 .btn-grupo-custom{width:auto;max-width:205px;height:38px;min-height:38px;margin:0;padding:0 12px;border-radius:9999px;background:var(--surface-low);color:var(--text-primary);border:1px solid var(--glass-border);font-size:.83rem;font-weight:600;display:inline-flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
 .btn-grupo-custom:hover,.btn-grupo-custom.ativo{background:var(--surface-highest);border-color:var(--primary)}
 #txtGrupoCustom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu-grupo-custom{position:fixed;top:68px;z-index:1560;min-width:220px;max-width:min(310px,calc(100vw - 24px));max-height:min(340px,calc(100dvh - 90px));overflow-y:auto;background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;padding:6px;box-shadow:var(--glass-shadow);display:flex;flex-direction:column;gap:3px;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
+.menu-grupo-custom{position:fixed;top:68px;z-index:1560;min-width:220px;max-width:min(310px,calc(100vw - 24px));max-height:min(340px,calc(100dvh - 90px));overflow-y:auto;overscroll-behavior:contain;background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;padding:6px;box-shadow:var(--glass-shadow);display:flex;flex-direction:column;gap:3px;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
 .item-grupo-custom{width:100%;margin:0;padding:10px 12px;min-height:40px;border-radius:12px;background:transparent;color:var(--text-primary);font-size:.85rem;font-weight:600;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .item-grupo-custom:hover{background:var(--surface-highest)}
 .item-grupo-custom.ativo{background:var(--primary);color:var(--on-primary)}
@@ -105,7 +120,7 @@ button:disabled{opacity:.55;cursor:default}
 .nav-user-tag{font-size:.68rem;color:var(--text-secondary);font-weight:600}
 
 /* Painel Lateral Flutuante (Desktop) / Bottom Sheet (Mobile) */
-#info{position:absolute;top:72px;left:14px;bottom:14px;width:392px;max-height:calc(100dvh - 86px);background:var(--glass-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;box-shadow:var(--glass-shadow);z-index:850;padding:16px;overflow-y:auto;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
+#info{position:absolute;top:72px;left:14px;bottom:14px;width:392px;max-height:calc(100dvh - 86px);background:var(--glass-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;box-shadow:var(--glass-shadow);z-index:850;padding:16px;overflow-y:auto;overscroll-behavior:contain;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
 #info.recolhido{display:none!important}
 .sheet-handle{display:none}
 .so-desk{display:none}
@@ -116,6 +131,7 @@ button:disabled{opacity:.55;cursor:default}
 
 /* Mobile / PWA Campo Limpo */
 @media (max-width:859px){
+  input{font-size:16px}
   .barra{top:10px;left:10px;right:10px;height:52px;padding:0 8px;gap:4px;background:var(--glass-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border-radius:9999px;box-shadow:var(--glass-shadow);border:1px solid var(--glass-border);pointer-events:auto;justify-content:flex-start}
   .nav-esq,.nav-dir{display:contents}
   .nav-brand,.nav-div,.nav-busca-txt,.nav-user-meta{display:none}
@@ -135,9 +151,9 @@ button:disabled{opacity:.55;cursor:default}
 }
 
 /* Popovers Flutuantes: Busca, Notificações e Menu do Avatar */
-#popBuscaMapa{position:fixed;top:72px;right:14px;width:min(390px,calc(100vw - 24px));max-height:min(480px,calc(100dvh - 88px));background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;padding:12px;box-shadow:var(--glass-shadow);z-index:1550;display:flex;flex-direction:column;gap:8px;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
-#inpBuscaMapa{padding:10px 14px;font-size:.92rem;border-radius:12px;background:var(--surface-lowest);border:1px solid var(--glass-border)}
-#listaBuscaMapa{overflow-y:auto;display:flex;flex-direction:column;gap:6px;max-height:380px}
+#popBuscaMapa{position:fixed;top:72px;right:14px;width:min(390px,calc(100vw - 24px));max-height:min(480px,calc(100dvh - 88px));background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;padding:12px;box-shadow:var(--glass-shadow);z-index:1550;display:flex;flex-direction:column;gap:8px;overflow:hidden;transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
+#inpBuscaMapa{padding:10px 14px;font-size:.92rem;border-radius:12px;background:var(--surface-lowest);border:1px solid var(--glass-border);flex-shrink:0}
+#listaBuscaMapa{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;max-height:380px}
 .busca-sec-tit{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);padding:6px 4px 2px}
 .item-busca-mapa{width:100%;margin:0;padding:10px 12px;min-height:44px;border-radius:14px;background:var(--glass-card-bg);color:var(--text-primary);border:1px solid var(--glass-border);text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.86rem;font-weight:600}
 .item-busca-mapa:hover,.item-busca-mapa.ativo{background:var(--surface-highest);border-color:var(--primary)}
@@ -272,13 +288,13 @@ button:disabled{opacity:.55;cursor:default}
 /* Modais Gerenciar, Admin e Senha */
 #painelAdmin,#modalGerenciar,#modalSenha{position:fixed;inset:0;z-index:2000;background:rgba(11,14,21,.72);display:flex;align-items:center;justify-content:center;padding:12px}
 .adm-card{width:100%;max-width:600px;max-height:90dvh;background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--glass-shadow);transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
-.adm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--glass-border)}
+.adm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--glass-border);flex-shrink:0}
 .adm-head strong{font-size:1.02rem}
 .adm-head button{width:auto;margin:0;padding:6px 14px;font-size:.84rem;min-height:38px;border-radius:10px}
-.adm-tabs{display:flex;gap:6px;padding:8px 12px;background:var(--surface-low);border-bottom:1px solid var(--glass-border);overflow-x:auto}
+.adm-tabs{display:flex;gap:6px;padding:8px 12px;background:var(--surface-low);border-bottom:1px solid var(--glass-border);overflow-x:auto;flex-shrink:0}
 .adm-tab{width:auto;margin:0;flex:1;padding:8px 12px;font-size:.82rem;background:transparent;color:var(--text-secondary);border:1px solid transparent;border-radius:9999px;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
 .adm-tab.ativo{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:700}
-.adm-body{padding:16px;overflow:auto;flex:1}
+.adm-body{padding:16px;min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--glass-border);flex-wrap:wrap}
 .row:last-child{border-bottom:0}
 .nm{font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -323,7 +339,7 @@ button:disabled{opacity:.55;cursor:default}
 .pill-data{width:auto;margin:0;padding:7px 13px;font-size:.82rem;border-radius:9999px;background:var(--surface-lowest);color:var(--text-primary);border:1px solid var(--glass-border);min-height:38px}
 .pill-data.ativo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
 .sec-adm{margin-top:14px;padding-top:12px;border-top:1px solid var(--glass-border)}
-.adm-foot{padding:0 16px 14px}
+.adm-foot{padding:0 16px 14px;flex-shrink:0}
 .adm-foot .msg{margin-top:6px}
 .nota-box{background:var(--glass-card-bg);border:1px solid var(--glass-border);border-radius:14px;padding:12px;margin:8px 0}
 .nota-txt{font-size:.86rem;line-height:1.35;margin-top:4px;white-space:pre-wrap;word-break:break-word}
@@ -341,7 +357,8 @@ button:disabled{opacity:.55;cursor:default}
 .pills-resp{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .pill-resp{width:auto;margin:0;padding:5px 11px;font-size:.75rem;border-radius:9999px;background:var(--surface-lowest);color:var(--text-primary);border:1px solid var(--glass-border);min-height:32px;font-weight:600}
 .pill-resp.ativo{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
-.dica-login{font-size:.82rem;color:var(--text-secondary);background:var(--soft);border:1px solid var(--glass-border);border-radius:14px;padding:9px 12px;margin-top:8px;line-height:1.35}
+.dica-login{display:flex;align-items:flex-start;gap:8px;font-size:.82rem;color:var(--text-secondary);background:var(--soft);border:1px solid var(--glass-border);border-radius:14px;padding:10px 12px;margin-top:10px;line-height:1.35}
+.dica-login-ico{color:var(--primary);flex-shrink:0;margin-top:1px}
 .badge-notif{font-family:'Spline Sans Mono',monospace;font-variant-numeric:tabular-nums;position:absolute;top:2px;right:2px;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9999px;background:var(--notif);color:#fff;font-size:.68rem;font-weight:600;line-height:1}
 .banner-novo{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:1400;width:min(440px,calc(100vw - 24px));background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1.5px solid var(--primary);border-radius:20px;padding:12px 14px;box-shadow:var(--glass-shadow);display:flex;flex-direction:column;gap:10px}
 .banner-novo-txt strong{display:block;font-size:.94rem;color:var(--text-primary)}
@@ -354,17 +371,31 @@ button:disabled{opacity:.55;cursor:default}
 <body>
 
 <div class="wrap" id="wrapLogin">
-  <h1>Mapas de Território</h1>
+  <div class="login-brand">
+    <span class="login-pin-wrap" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg>
+    </span>
+    <h1>Mapas de Território</h1>
+  </div>
 
   <div id="telaLogin" class="card">
     <label for="lNome">Nome</label>
-    <input id="lNome" autocomplete="username">
+    <input id="lNome" autocomplete="username" enterkeyhint="next" placeholder="Seu nome cadastrado">
     <label for="lSenha">Senha ou código provisório</label>
-    <input id="lSenha" type="password" autocomplete="current-password" placeholder="Sua senha ou o código de 6 dígitos">
-    <div class="dica-login">🔑 Teve a senha redefinida pelo admin? Digite o <strong>código de 6 dígitos</strong> enviado no campo acima para criar uma nova senha.</div>
-    <button id="btnEntrar">Entrar</button>
-    <button class="sec" id="irRegistro">Solicitar acesso</button>
-    <button class="sec" id="irEsqueci">Esqueci minha senha</button>
+    <div class="campo-senha-wrap">
+      <input id="lSenha" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Sua senha ou o código de 6 dígitos">
+      <button type="button" class="btn-ver-senha" id="btnVerSenha" aria-label="Mostrar senha" title="Mostrar ou ocultar senha" aria-pressed="false">
+        <svg id="icoOlhoAberto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        <svg id="icoOlhoFechado" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+      </button>
+    </div>
+    <div class="dica-login">
+      <svg class="dica-login-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="m21 2-9.6 9.6"></path><path d="m15.5 7.5 3 3L22 7l-3-3"></path></svg>
+      <span>Teve a senha redefinida pelo admin? Digite o <strong>código de 6 dígitos</strong> enviado no campo acima para criar uma nova senha.</span>
+    </div>
+    <button type="button" id="btnEntrar">Entrar</button>
+    <button type="button" class="sec" id="irRegistro">Solicitar acesso</button>
+    <button type="button" class="sec" id="irEsqueci">Esqueci minha senha</button>
     <div class="msg" id="msgLogin"></div>
   </div>
 
@@ -757,10 +788,38 @@ async function chamar(d) {
 }
 function msg(el, t, ok) { el.textContent = t || ""; el.className = "msg " + (ok ? "okc" : "err"); }
 
+function definirVisibilidadeSenhaLogin(mostrar) {
+  var vis = !!mostrar;
+  var inp = $("lSenha"), btn = $("btnVerSenha"), ab = $("icoOlhoAberto"), fc = $("icoOlhoFechado");
+  if (inp) inp.type = vis ? "text" : "password";
+  if (ab) ab.classList.toggle("hidden", vis);
+  if (fc) fc.classList.toggle("hidden", !vis);
+  if (btn) {
+    btn.setAttribute("aria-pressed", vis ? "true" : "false");
+    btn.setAttribute("aria-label", vis ? "Ocultar senha" : "Mostrar senha");
+  }
+}
+if ($("btnVerSenha")) {
+  $("btnVerSenha").onclick = function () {
+    definirVisibilidadeSenhaLogin($("lSenha") && $("lSenha").type === "password");
+  };
+}
+if ($("lNome")) {
+  $("lNome").onkeydown = function (e) {
+    if (e.key === "Enter") { e.preventDefault(); if ($("lSenha")) $("lSenha").focus(); }
+  };
+}
+if ($("lSenha")) {
+  $("lSenha").onkeydown = function (e) {
+    if (e.key === "Enter") { e.preventDefault(); if ($("btnEntrar")) $("btnEntrar").click(); }
+  };
+}
+
 function mostrarLogin(tela) {
   pararAtualizacao();
   pararGps();
   fecharPopoversTopo();
+  definirVisibilidadeSenhaLogin(false);
   if ($("bannerNovoMapa")) $("bannerNovoMapa").classList.add("hidden");
   $("wrapLogin").classList.remove("hidden");
   $("telaApp").classList.add("hidden");
@@ -790,22 +849,30 @@ $("btnPedirSenha").onclick = async function () {
 };
 
 $("btnEntrar").onclick = async function () {
-  var b = $("btnEntrar"); b.disabled = true; msg($("msgLogin"), "Entrando…", true);
-  var r = await chamar({ acao: "login", nome: $("lNome").value, senha: $("lSenha").value });
-  b.disabled = false;
-  if (!r.ok) { msg($("msgLogin"), r.erro); return; }
-  sessao = {
-    token: r.token,
-    nome: r.nome,
-    admin: r.admin,
-    cargo: r.cargo || r.tipo || "Dirigente",
-    ehSup: !!r.ehSup,
-    podeGerenciar: !!r.podeGerenciar,
-    tipo: r.cargo || r.tipo || "Dirigente",
-    trocarSenhaObrigatoria: !!r.trocarSenhaObrigatoria
-  };
-  gravarSessao(sessao); $("lSenha").value = ""; msg($("msgLogin"), "");
-  abrirApp();
+  var b = $("btnEntrar");
+  if (b.disabled) return;
+  b.disabled = true;
+  b.textContent = "Entrando...";
+  msg($("msgLogin"), "Entrando...", true);
+  try {
+    var r = await chamar({ acao: "login", nome: $("lNome").value, senha: $("lSenha").value });
+    if (!r.ok) { msg($("msgLogin"), r.erro); return; }
+    sessao = {
+      token: r.token,
+      nome: r.nome,
+      admin: r.admin,
+      cargo: r.cargo || r.tipo || "Dirigente",
+      ehSup: !!r.ehSup,
+      podeGerenciar: !!r.podeGerenciar,
+      tipo: r.cargo || r.tipo || "Dirigente",
+      trocarSenhaObrigatoria: !!r.trocarSenhaObrigatoria
+    };
+    gravarSessao(sessao); $("lSenha").value = ""; msg($("msgLogin"), "");
+    abrirApp();
+  } finally {
+    b.disabled = false;
+    b.textContent = "Entrar";
+  }
 };
 
 $("btnRegistrar").onclick = async function () {
