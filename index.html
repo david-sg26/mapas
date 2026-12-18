@@ -287,6 +287,9 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
 .rf-aviso strong{color:var(--text-primary)}
 .cp-preview{display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:12px;background:var(--surface-lowest);border:1px solid var(--glass-border)}
 .cp-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.cp-tipos{display:flex;gap:6px;margin:0 0 8px}
+.cp-tipos button{flex:1 1 0;padding:8px 10px}
+.cp-tipos button.ativo{outline:2px solid var(--primary, #22c55e)}
 .cp-acoes button{flex:1 1 160px}
 
 .aviso-perm{font-size:.82rem;color:var(--text-primary);background:var(--surface-high);border:1px solid var(--glass-border);border-radius:14px;padding:9px 12px;margin:4px 0 8px;font-weight:600}
@@ -664,6 +667,10 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
         <button type="button" class="sec" id="btnFecharCompartilhar">Fechar ✕</button>
       </div>
       <div class="adm-body">
+        <div class="cp-tipos">
+          <button type="button" id="btnCpCartao" class="sec ativo">🗂️ Cartão oficial</button>
+          <button type="button" id="btnCpRuas" class="sec">🗺️ Mapa com ruas</button>
+        </div>
         <img id="cpPreview" class="cp-preview hidden" alt="Imagem do mapa">
         <div class="st" id="cpStatus" style="margin:6px 0 4px">Gerando a imagem…</div>
         <div class="cp-acoes">
@@ -3097,20 +3104,92 @@ async function gerarImagemMapa(m) {
 function podeCompartilharArquivo(arq) {
   try { return !!(arq && navigator.canShare && navigator.share && navigator.canShare({ files: [arq] })); } catch (e) { return false; }
 }
-async function abrirModalCompartilhar(m) {
+/* Cartão oficial (S-12-T) com as quadras feitas marcadas. O cartão vem do servidor só depois do login. */
+var cartoesCache = {}, cpMapa = null, cpTipo = "cartao";
+async function buscarCartao(m) {
+  if (cartoesCache[m.n]) return cartoesCache[m.n];
+  var r = await chamar({ acao: "cartao", token: sessao.token, frente: m.g, mapa: m.n });
+  if (!r.ok) throw new Error(r.erro || "Não foi possível buscar o cartão.");
+  if (r.semCartao) return null;
+  cartoesCache[m.n] = r;
+  return r;
+}
+function carregarImagem(src) {
+  return new Promise(function (res, rej) {
+    var img = new Image();
+    img.onload = function () { res(img); };
+    img.onerror = function () { rej(new Error("Não foi possível abrir o cartão.")); };
+    img.src = src;
+  });
+}
+function desenharMarcaFeita(ctx, cx, cy, S) {
+  var x = cx - S / 2, y = cy - S / 2;
+  var gr = ctx.createLinearGradient(x, y, x, y + S);
+  gr.addColorStop(0, "#34c778"); gr.addColorStop(1, "#128a56");
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = S * 0.12; ctx.shadowOffsetY = S * 0.04;
+  caixaArredondada(ctx, x, y, S, S, S * 0.24);
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.restore();
+  caixaArredondada(ctx, x, y, S, S, S * 0.24);
+  ctx.lineWidth = Math.max(2, S * 0.05); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + S * 0.25, y + S * 0.50); ctx.lineTo(x + S * 0.43, y + S * 0.68); ctx.lineTo(x + S * 0.76, y + S * 0.30);
+  ctx.lineWidth = S * 0.12; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.stroke();
+}
+async function gerarImagemCartao(m) {
+  var c = await buscarCartao(m);
+  if (!c) return null;
+  var img = await carregarImagem(c.img);
+  var W = img.naturalWidth, H = img.naturalHeight;
+  var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  var ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, W, H);
+  var f = feitasDe(m), q = c.q || {};
+  var marcadas = [], semLugar = [];
+  Object.keys(f).filter(function (k) { return f[k]; }).sort(function (a, b) { return a - b; }).forEach(function (k) {
+    var p = q[k];
+    if (!p) { semLugar.push(k); return; }
+    desenharMarcaFeita(ctx, p[0] * W, p[1] * H, Math.max(28, p[2] * H * 2.4));
+    marcadas.push(k);
+  });
+  var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.9); });
+  if (!blob) throw new Error("Não foi possível criar a imagem neste aparelho.");
+  var naoNoSite = Object.keys(q).filter(function (k) { return !(m.q && m.q[k]); });
+  return { blob: blob, marcadas: marcadas, semLugar: semLugar, naoNoSite: naoNoSite };
+}
+function mostrarTipoCompartilhar(tipo) {
+  $("btnCpCartao").classList.toggle("ativo", tipo === "cartao");
+  $("btnCpRuas").classList.toggle("ativo", tipo === "ruas");
+}
+async function abrirModalCompartilhar(m, tipo) {
   fecharModalCompartilhar();
   var alvo = m;
+  cpMapa = m; cpTipo = tipo || "cartao";
+  mostrarTipoCompartilhar(cpTipo);
   $("titCompartilhar").textContent = "Mapa " + m.n + " para o WhatsApp";
   $("cpPreview").classList.add("hidden");
   $("btnCpEnviar").classList.add("hidden");
   $("btnCpBaixar").classList.add("hidden");
-  $("cpStatus").textContent = "Gerando a imagem…";
+  $("cpStatus").textContent = cpTipo === "cartao" ? "Preparando o cartão…" : "Gerando a imagem…";
   msg($("msgCompartilhar"), "");
   $("modalCompartilhar").classList.remove("hidden");
+  var aviso = "";
   try {
-    var r = await gerarImagemMapa(m);
-    if ($("modalCompartilhar").classList.contains("hidden") || $("titCompartilhar").textContent !== "Mapa " + alvo.n + " para o WhatsApp") return;
-    cpArquivo = new File([r.blob], nomeArquivoMapa(m), { type: "image/png" });
+    var r = null, nome = nomeArquivoMapa(m), tipoArq = "image/png";
+    if (cpTipo === "cartao") {
+      r = await gerarImagemCartao(m);
+      if (!r) {
+        cpTipo = "ruas"; mostrarTipoCompartilhar("ruas");
+        aviso = "Este mapa ainda não tem cartão oficial no site; a imagem saiu com as ruas.";
+      } else {
+        nome = nome.replace(/^mapa-/, "cartao-").replace(/\.png$/, ".jpg"); tipoArq = "image/jpeg";
+        if (r.semLugar.length) aviso = "Quadra " + r.semLugar.join(", ") + " está feita no site, mas não aparece no cartão.";
+      }
+    }
+    if (cpTipo === "ruas") r = await gerarImagemMapa(m);
+    if ($("modalCompartilhar").classList.contains("hidden") || cpMapa !== alvo || $("titCompartilhar").textContent !== "Mapa " + alvo.n + " para o WhatsApp") return;
+    cpArquivo = new File([r.blob], nome, { type: tipoArq });
     cpUrl = URL.createObjectURL(r.blob);
     $("cpPreview").src = cpUrl;
     $("cpPreview").classList.remove("hidden");
@@ -3118,13 +3197,16 @@ async function abrirModalCompartilhar(m) {
     $("btnCpEnviar").classList.toggle("hidden", !podeEnviar);
     $("btnCpBaixar").classList.remove("hidden");
     $("cpStatus").textContent = (podeEnviar ? "Toque em Enviar e escolha o WhatsApp." : "Baixe a imagem e envie pelo WhatsApp.") + " Quem receber pode repassar a imagem.";
-    if (r.semRuas) msg($("msgCompartilhar"), "Não deu para carregar as ruas agora; a imagem saiu só com o desenho do mapa.");
+    if (aviso) msg($("msgCompartilhar"), aviso);
+    else if (r.semRuas) msg($("msgCompartilhar"), "Não deu para carregar as ruas agora; a imagem saiu só com o desenho do mapa.");
     else if (r.faltou) msg($("msgCompartilhar"), "Algumas partes das ruas não carregaram. Se quiser, feche e gere de novo.");
   } catch (e) {
     $("cpStatus").textContent = "";
     msg($("msgCompartilhar"), (e && e.message) || "Não foi possível gerar a imagem.");
   }
 }
+$("btnCpCartao").onclick = function () { if (cpMapa && cpTipo !== "cartao") abrirModalCompartilhar(cpMapa, "cartao"); };
+$("btnCpRuas").onclick = function () { if (cpMapa && cpTipo !== "ruas") abrirModalCompartilhar(cpMapa, "ruas"); };
 $("btnFecharCompartilhar").onclick = fecharModalCompartilhar;
 $("modalCompartilhar").onclick = function (e) { if (e.target === $("modalCompartilhar")) fecharModalCompartilhar(); };
 $("btnCpEnviar").onclick = async function () {
