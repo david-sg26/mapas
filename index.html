@@ -144,7 +144,19 @@ button:disabled{opacity:.55;cursor:default}
   .nav-user-btn{padding:3px}
 
   #info{top:auto;left:0;right:0;bottom:0;width:100%;max-height:44dvh;border-radius:20px 20px 0 0;border:0;border-top:1px solid var(--glass-border);box-shadow:0 -10px 30px rgba(0,0,0,.52);padding:8px 14px 18px}
-  .sheet-handle{display:block;width:40px;height:4px;border-radius:9999px;background:rgba(225,226,236,.24);margin:2px auto 10px;cursor:pointer}
+  .sheet-handle{display:block;width:40px;height:4px;border-radius:9999px;background:rgba(225,226,236,.24);margin:2px auto 10px;cursor:grab;position:relative;touch-action:none}
+  .sheet-handle::before{content:"";position:absolute;left:-40px;right:-40px;top:-12px;bottom:-12px}
+  #info .sheet-handle,#info .info-topo{-webkit-user-select:none;user-select:none}
+  #info.recolhido{display:block!important;height:84px;overflow:hidden;cursor:pointer}
+  #info.cheia{height:calc(100dvh - 72px);max-height:none}
+  .btn-abrir-painel{display:none!important}
+  body.sheet-cheia .controles-mapa,body.sheet-cheia .legenda-mapa{opacity:0;pointer-events:none}
+  .lista-mapas{gap:6px}
+  .item-mapa{position:relative;padding:10px 12px 13px}
+  .item-mapa > .barra-prog{position:absolute;left:12px;right:12px;bottom:6px;height:3px;width:auto}
+  .item-sub{margin-top:1px}
+  #info .chips-filtro.tem-mais{-webkit-mask-image:linear-gradient(to right,#000 78%,transparent);mask-image:linear-gradient(to right,#000 78%,transparent)}
+  body.arrastando-sheet,body.arrastando-sheet *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
   .chips-filtro{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
   .chips-filtro::-webkit-scrollbar{display:none}
   .chip{flex-shrink:0;white-space:nowrap}
@@ -208,9 +220,8 @@ button:disabled{opacity:.55;cursor:default}
 .btn-abrir-painel{position:absolute;bottom:18px;left:14px;z-index:820;width:auto;margin:0;padding:9px 16px;font-size:.84rem;border-radius:9999px;background:var(--primary);color:var(--on-primary);box-shadow:var(--glass-shadow);min-height:42px}
 @media (max-width:859px){
   .so-desk-ctrl{display:none!important}
-  .controles-mapa{right:12px;bottom:calc(44dvh + 12px)}
-  .legenda-mapa{right:64px;bottom:calc(44dvh + 12px)}
-  #corpoApp.painel-fechado .controles-mapa,#corpoApp.painel-fechado .legenda-mapa{bottom:18px}
+  .controles-mapa{right:12px;bottom:calc(var(--altura-sheet,44dvh) + 12px);transition:opacity 150ms ease-out}
+  .legenda-mapa{right:64px;bottom:calc(var(--altura-sheet,44dvh) + 12px);transition:opacity 150ms ease-out}
 }
 .leg-item{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .leg-dot{width:10px;height:10px;border-radius:9999px;display:inline-block}
@@ -339,7 +350,7 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
 .menu-adm-lista button.yes{background:transparent;color:#86efac}
 @media (max-width:639px){
   .menu-adm-lista{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;min-width:0;background:var(--glass-modal-bg);border:0;border-top:1px solid var(--glass-border);border-radius:20px 20px 0 0;padding:10px 16px 22px;box-shadow:0 -12px 36px rgba(0,0,0,.68);z-index:2500;gap:6px}
-  .menu-adm-head{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--glass-border);font-size:.95rem;font-weight:700;color:var(--text-primary)}
+  .menu-adm-head{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--glass-border);font-size:.95rem;font-weight:700;color:var(--text-primary);-webkit-user-select:none;user-select:none}
   .menu-adm-head .sheet-handle{margin:0 auto 2px}
   .menu-adm-lista button{min-height:46px;font-size:.9rem;padding:10px 14px;border-radius:12px;background:var(--surface-high)}
 }
@@ -1433,7 +1444,7 @@ function renderizarBuscaMapa(termo) {
         b.appendChild(dir);
       }
       b.onclick = function () {
-        if (it.val !== "" && painelRecolhido) atualizarPainelRecolhido(false);
+        if (it.val !== "") abrirPainelMeia();
         if (it.val === "") {
           if (sg) sg.value = "";
           preencherMapas();
@@ -1527,7 +1538,7 @@ $("inpBuscaMapa").onkeydown = function (e) {
 
 function abrirMapaPorChave(frente, mapa) {
   if (!dados || !dados.mapas) return;
-  if (painelRecolhido) atualizarPainelRecolhido(false);
+  abrirPainelMeia();
   $("selGrupo").value = "";
   preencherMapas();
   sincronizarDropdownGrupo();
@@ -1808,6 +1819,8 @@ $("dgAte").onchange = atualizarPillsDesignar;
 
 function atualizarPainelRecolhido(recolher) {
   painelRecolhido = !!recolher;
+  if (painelRecolhido) { $("info").classList.remove("cheia"); $("info").scrollTop = 0; }
+  document.body.classList.toggle("sheet-cheia", $("info").classList.contains("cheia"));
   $("info").classList.toggle("recolhido", painelRecolhido);
   $("corpoApp").classList.toggle("painel-fechado", painelRecolhido);
   $("btnAbrirPainel").classList.toggle("hidden", !painelRecolhido);
@@ -1816,6 +1829,224 @@ function atualizarPainelRecolhido(recolher) {
   setTimeout(function () { if (mapaLeaflet) mapaLeaflet.invalidateSize(); }, 50);
 }
 $("btnPainel").onclick = function () { atualizarPainelRecolhido(!painelRecolhido); };
+
+/* Arrastar para baixo para fechar (bottom sheets no celular).
+   Começa pela alça, pelo cabeçalho, ou em qualquer ponto do painel quando a lista já está no topo. */
+function ativarArrasteFechar(el, opcoes) {
+  if (!el || el._arrasteFechar) return;
+  el._arrasteFechar = true;
+  var mq = window.matchMedia(opcoes.media);
+  var zonaSel = opcoes.zona || ".sheet-handle";
+  var est = null;
+
+  function naZona(alvo) { return !!(alvo && alvo.closest && alvo.closest(zonaSel)); }
+  function iniciar(x, y, alvo, mouse) {
+    if (!mq.matches) return false;
+    if (mouse && !naZona(alvo)) return false;
+    if (!mouse && alvo && alvo.closest && alvo.closest("input,select,textarea")) return false;
+    est = { x0: x, y0: y, t0: Date.now(), zona: naZona(alvo), decidido: false, arrastando: false, dy: 0, yAnt: y, tAnt: Date.now(), vel: 0 };
+    return true;
+  }
+  function mover(x, y, e) {
+    if (!est) return;
+    var dx = x - est.x0, dy = y - est.y0;
+    if (!est.decidido) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      est.decidido = true;
+      if (dy > 0 && Math.abs(dy) > Math.abs(dx) && (est.zona || el.scrollTop <= 0)) {
+        est.arrastando = true;
+        el.style.transition = "none";
+        document.body.classList.add("arrastando-sheet");
+      } else { est = null; return; }
+    }
+    if (!est.arrastando) return;
+    if (e.cancelable) e.preventDefault();
+    var agora = Date.now();
+    if (agora - est.tAnt >= 4) { est.vel = (y - est.yAnt) / (agora - est.tAnt); est.yAnt = y; est.tAnt = agora; }
+    est.dy = Math.max(0, dy);
+    el.style.transform = "translateY(" + est.dy + "px)";
+  }
+  function soltar() {
+    if (!est) return;
+    var e2 = est; est = null;
+    document.body.classList.remove("arrastando-sheet");
+    if (!e2.arrastando) return;
+    el._fimArraste = Date.now();
+    var altura = el.offsetHeight || 300;
+    var fecha = e2.dy > Math.min(120, altura * 0.3) || (e2.vel > 0.5 && e2.dy > 20);
+    el.style.transition = "transform 200ms cubic-bezier(.2,0,0,1)";
+    if (fecha) {
+      el.style.transform = "translateY(" + (altura + 40) + "px)";
+      setTimeout(function () {
+        opcoes.fechar();
+        el.style.transition = ""; el.style.transform = "";
+      }, 200);
+    } else {
+      el.style.transform = "";
+      setTimeout(function () { el.style.transition = ""; }, 220);
+    }
+  }
+
+  el.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) { est = null; return; }
+    iniciar(e.touches[0].clientX, e.touches[0].clientY, e.target, false);
+  }, { passive: true });
+  el.addEventListener("touchmove", function (e) {
+    if (!est || e.touches.length !== 1) return;
+    mover(e.touches[0].clientX, e.touches[0].clientY, e);
+  }, { passive: false });
+  el.addEventListener("touchend", soltar);
+  el.addEventListener("touchcancel", soltar);
+
+  el.addEventListener("click", function (e) {
+    if (el._fimArraste && Date.now() - el._fimArraste < 350) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  el.addEventListener("mousedown", function (e) {
+    if (e.button !== 0 || !iniciar(e.clientX, e.clientY, e.target, true)) return;
+    e.preventDefault();
+    function mm(ev) { mover(ev.clientX, ev.clientY, ev); }
+    function mu() { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); soltar(); }
+    document.addEventListener("mousemove", mm);
+    document.addEventListener("mouseup", mu);
+  });
+}
+
+/* Painel de mapas no celular com 3 alturas: faixa (recolhido), meia (padrão) e tela cheia. */
+var mqSheet = window.matchMedia("(max-width:859px)");
+function ehCelularSheet() { return mqSheet.matches; }
+function abrirPainelMeia() {
+  var el = $("info");
+  el.classList.remove("cheia");
+  document.body.classList.remove("sheet-cheia");
+  if (painelRecolhido) atualizarPainelRecolhido(false);
+}
+function abrirPainelCheio() {
+  var el = $("info");
+  if (painelRecolhido) atualizarPainelRecolhido(false);
+  el.classList.add("cheia");
+  document.body.classList.add("sheet-cheia");
+}
+function ativarSheetAlturas(el) {
+  if (!el || el._sheetAlturas) return;
+  el._sheetAlturas = true;
+  var FAIXA = 84, est = null;
+  function estado() { return painelRecolhido ? "faixa" : (el.classList.contains("cheia") ? "cheia" : "meia"); }
+  function naZona(alvo) { return !!(alvo && alvo.closest && alvo.closest(".sheet-handle,.info-topo")); }
+  function alturas() {
+    var vh = window.innerHeight;
+    var cheia = Math.max(FAIXA + 40, vh - 72);
+    var meia = Math.max(FAIXA, Math.min(Math.round(vh * 0.44), el.scrollHeight, cheia));
+    return { faixa: FAIXA, meia: meia, cheia: cheia };
+  }
+  function iniciar(x, y, alvo, mouse) {
+    if (!ehCelularSheet()) return false;
+    var emFaixa = estado() === "faixa";
+    if (mouse && !naZona(alvo) && !emFaixa) return false;
+    if (!mouse && alvo && alvo.closest && alvo.closest("input,select,textarea")) return false;
+    est = { x0: x, y0: y, zona: naZona(alvo) || emFaixa, decidido: false, arrastando: false, h0: 0, h: 0, yAnt: y, tAnt: Date.now(), vel: 0 };
+    return true;
+  }
+  function mover(x, y, e) {
+    if (!est) return;
+    var dx = x - est.x0, dy = y - est.y0;
+    if (!est.decidido) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      est.decidido = true;
+      var vertical = Math.abs(dy) > Math.abs(dx);
+      var st = estado();
+      var pode = vertical && (est.zona ||
+        (dy > 0 && el.scrollTop <= 0) ||
+        (dy < 0 && st === "meia"));
+      if (!pode) { est = null; return; }
+      est.arrastando = true;
+      est.h0 = el.getBoundingClientRect().height;
+      est.y0 = y;
+      el.style.transition = "none";
+      el.style.maxHeight = "none";
+      el.style.height = est.h0 + "px";
+      document.body.classList.add("arrastando-sheet");
+      dy = 0;
+    }
+    if (!est.arrastando) return;
+    if (e.cancelable) e.preventDefault();
+    var agora = Date.now();
+    if (agora - est.tAnt >= 4) { est.vel = (y - est.yAnt) / (agora - est.tAnt); est.yAnt = y; est.tAnt = agora; }
+    var a = alturas();
+    est.h = Math.max(a.faixa, Math.min(a.cheia, est.h0 - dy));
+    el.style.height = est.h + "px";
+    document.body.classList.toggle("sheet-cheia", est.h > a.cheia - 40);
+  }
+  function soltar() {
+    if (!est) return;
+    var e2 = est; est = null;
+    document.body.classList.remove("arrastando-sheet");
+    if (!e2.arrastando) return;
+    el._fimArraste = Date.now();
+    var a = alturas();
+    var ordem = ["faixa", "meia", "cheia"], alvo = "meia", melhor = Infinity;
+    ordem.forEach(function (k) {
+      var d = Math.abs(a[k] - e2.h);
+      if (d < melhor) { melhor = d; alvo = k; }
+    });
+    // Puxão rápido: vai para a próxima altura na direção do gesto.
+    if (e2.vel > 0.6) { for (var i = ordem.length - 1; i >= 0; i--) if (a[ordem[i]] < e2.h - 10) { alvo = ordem[i]; break; } }
+    else if (e2.vel < -0.6) { for (var j = 0; j < ordem.length; j++) if (a[ordem[j]] > e2.h + 10) { alvo = ordem[j]; break; } }
+    el.style.transition = "height 220ms cubic-bezier(.2,0,0,1)";
+    el.style.height = a[alvo] + "px";
+    setTimeout(function () {
+      if (alvo === "faixa") atualizarPainelRecolhido(true);
+      else if (alvo === "cheia") abrirPainelCheio();
+      else abrirPainelMeia();
+      el.style.transition = ""; el.style.height = ""; el.style.maxHeight = "";
+    }, 230);
+  }
+
+  el.addEventListener("click", function (e) {
+    if (el._fimArraste && Date.now() - el._fimArraste < 350) { e.stopPropagation(); e.preventDefault(); return; }
+    if (ehCelularSheet() && painelRecolhido) { e.stopPropagation(); e.preventDefault(); abrirPainelMeia(); }
+  }, true);
+  el.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) { est = null; return; }
+    iniciar(e.touches[0].clientX, e.touches[0].clientY, e.target, false);
+  }, { passive: true });
+  el.addEventListener("touchmove", function (e) {
+    if (!est || e.touches.length !== 1) return;
+    mover(e.touches[0].clientX, e.touches[0].clientY, e);
+  }, { passive: false });
+  el.addEventListener("touchend", soltar);
+  el.addEventListener("touchcancel", soltar);
+  el.addEventListener("mousedown", function (e) {
+    if (e.button !== 0 || !iniciar(e.clientX, e.clientY, e.target, true)) return;
+    e.preventDefault();
+    function mm(ev) { mover(ev.clientX, ev.clientY, ev); }
+    function mu() { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); soltar(); }
+    document.addEventListener("mousemove", mm);
+    document.addEventListener("mouseup", mu);
+  });
+
+  // Botões do mapa acompanham a altura real do painel.
+  function atualizarAltura() {
+    var h = el.offsetParent === null ? 0 : el.getBoundingClientRect().height;
+    document.documentElement.style.setProperty("--altura-sheet", Math.round(h) + "px");
+  }
+  if (window.ResizeObserver) new ResizeObserver(atualizarAltura).observe(el);
+  window.addEventListener("resize", atualizarAltura);
+  atualizarAltura();
+
+  // Filtros: esmaece a borda quando há mais filtros para o lado e mostra o filtro escolhido.
+  function prepararChips() {
+    var chips = el.querySelector(".chips-filtro");
+    if (!chips) return;
+    function marcar() { chips.classList.toggle("tem-mais", chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 4); }
+    if (!chips._fade) { chips._fade = true; chips.addEventListener("scroll", marcar, { passive: true }); }
+    var at = chips.querySelector(".chip.ativo");
+    if (at && at.offsetLeft + at.offsetWidth > chips.scrollLeft + chips.clientWidth) chips.scrollLeft = at.offsetLeft - 16;
+    marcar();
+  }
+  if (window.MutationObserver) new MutationObserver(prepararChips).observe(el, { childList: true });
+}
+ativarSheetAlturas($("info"));
 $("btnAbrirPainel").onclick = function () { atualizarPainelRecolhido(false); };
 
 function atualizarBtnPills() {
@@ -2484,8 +2715,13 @@ function desenhar(ajustarZoom) {
 function criarAlcaSheet() {
   var h = document.createElement("div");
   h.className = "sheet-handle";
-  h.title = "Recolher painel";
-  h.onclick = function () { atualizarPainelRecolhido(true); };
+  h.title = "Arraste para cima ou para baixo";
+  h.setAttribute("role", "button");
+  h.setAttribute("aria-label", "Ajustar altura do painel");
+  h.onclick = function () {
+    if (ehCelularSheet() && $("info").classList.contains("cheia")) abrirPainelMeia();
+    else atualizarPainelRecolhido(true);
+  };
   return h;
 }
 
@@ -2642,6 +2878,7 @@ function mostrarListaMapas(lista) {
 
     b.appendChild(linha); b.appendChild(bar);
     b.onclick = function () {
+      abrirPainelMeia();
       $("selMapa").value = String(item.i);
       desenhar(true);
     };
@@ -3650,6 +3887,7 @@ function renderizarAdmin() {
       mHead.appendChild(mTit);
       menuLista.appendChild(mHead);
       menuLista.onclick = function (e) { e.stopPropagation(); };
+      ativarArrasteFechar(menuLista, { media: "(max-width:639px)", zona: ".menu-adm-head", fechar: fecharMenusAdm });
       btnMenu.onclick = function (e) {
         e.stopPropagation();
         var jaAberto = menuWrap.classList.contains("aberto");
