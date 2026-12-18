@@ -147,7 +147,9 @@ button:disabled{opacity:.55;cursor:default}
   .sheet-handle{display:block;width:40px;height:4px;border-radius:9999px;background:rgba(225,226,236,.24);margin:2px auto 10px;cursor:grab;position:relative;touch-action:none}
   .sheet-handle::before{content:"";position:absolute;left:-40px;right:-40px;top:-12px;bottom:-12px}
   #info .sheet-handle,#info .info-topo{-webkit-user-select:none;user-select:none}
-  #info.recolhido{display:block!important;height:84px;overflow:hidden;cursor:pointer}
+  #info.recolhido{display:block!important;overflow:hidden;cursor:pointer;padding-bottom:6px}
+  #info.recolhido:not(.arrastando) > :not(.sheet-handle):not(.info-topo):not(.barra-geral-prog):not(.tit),
+  #info.recolhido:not(.arrastando) > .info-topo:has(.btn-voltar){display:none}
   #info.cheia{height:calc(100dvh - 72px);max-height:none}
   .btn-abrir-painel{display:none!important}
   body.sheet-cheia .controles-mapa,body.sheet-cheia .legenda-mapa{opacity:0;pointer-events:none}
@@ -1930,14 +1932,25 @@ function abrirPainelCheio() {
 function ativarSheetAlturas(el) {
   if (!el || el._sheetAlturas) return;
   el._sheetAlturas = true;
-  var FAIXA = 84, est = null;
+  var est = null;
+  // Altura da faixa: só a alça, o título e a barra geral (o resto fica escondido quando recolhido).
+  function alturaFaixa() {
+    var cs = getComputedStyle(el), h = parseFloat(cs.paddingTop || 0) + 6;
+    for (var i = 0; i < el.children.length; i++) {
+      var c = el.children[i];
+      if (!c.matches(".sheet-handle,.info-topo,.barra-geral-prog,.tit") || c.querySelector(".btn-voltar")) continue;
+      var sc = getComputedStyle(c);
+      h += c.offsetHeight + parseFloat(sc.marginTop || 0) + parseFloat(sc.marginBottom || 0);
+    }
+    return Math.max(48, Math.min(140, Math.round(h)));
+  }
   function estado() { return painelRecolhido ? "faixa" : (el.classList.contains("cheia") ? "cheia" : "meia"); }
   function naZona(alvo) { return !!(alvo && alvo.closest && alvo.closest(".sheet-handle,.info-topo")); }
   function alturas() {
-    var vh = window.innerHeight;
-    var cheia = Math.max(FAIXA + 40, vh - 72);
-    var meia = Math.max(FAIXA, Math.min(Math.round(vh * 0.44), el.scrollHeight, cheia));
-    return { faixa: FAIXA, meia: meia, cheia: cheia };
+    var vh = window.innerHeight, faixa = alturaFaixa();
+    var cheia = Math.max(faixa + 40, vh - 72);
+    var meia = Math.max(faixa, Math.min(Math.round(vh * 0.44), el.scrollHeight, cheia));
+    return { faixa: faixa, meia: meia, cheia: cheia };
   }
   function iniciar(x, y, alvo, mouse) {
     if (!ehCelularSheet()) return false;
@@ -1962,9 +1975,11 @@ function ativarSheetAlturas(el) {
       est.arrastando = true;
       est.h0 = el.getBoundingClientRect().height;
       est.y0 = y;
+      est.a = alturas();
       el.style.transition = "none";
       el.style.maxHeight = "none";
       el.style.height = est.h0 + "px";
+      el.classList.add("arrastando");
       document.body.classList.add("arrastando-sheet");
       dy = 0;
     }
@@ -1972,7 +1987,7 @@ function ativarSheetAlturas(el) {
     if (e.cancelable) e.preventDefault();
     var agora = Date.now();
     if (agora - est.tAnt >= 4) { est.vel = (y - est.yAnt) / (agora - est.tAnt); est.yAnt = y; est.tAnt = agora; }
-    var a = alturas();
+    var a = est.a;
     est.h = Math.max(a.faixa, Math.min(a.cheia, est.h0 - dy));
     el.style.height = est.h + "px";
     document.body.classList.toggle("sheet-cheia", est.h > a.cheia - 40);
@@ -1983,7 +1998,7 @@ function ativarSheetAlturas(el) {
     document.body.classList.remove("arrastando-sheet");
     if (!e2.arrastando) return;
     el._fimArraste = Date.now();
-    var a = alturas();
+    var a = e2.a;
     var ordem = ["faixa", "meia", "cheia"], alvo = "meia", melhor = Infinity;
     ordem.forEach(function (k) {
       var d = Math.abs(a[k] - e2.h);
@@ -1998,6 +2013,7 @@ function ativarSheetAlturas(el) {
       if (alvo === "faixa") atualizarPainelRecolhido(true);
       else if (alvo === "cheia") abrirPainelCheio();
       else abrirPainelMeia();
+      el.classList.remove("arrastando");
       el.style.transition = ""; el.style.height = ""; el.style.maxHeight = "";
     }, 230);
   }
