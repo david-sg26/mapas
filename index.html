@@ -389,6 +389,34 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
 .banner-novo-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .banner-novo-acoes button{width:auto;margin:0;padding:8px 16px;font-size:.84rem;min-height:40px;border-radius:12px}
 .tag-novo{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:9999px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:.72rem}
+/* Registro de designação (S-13), só admin */
+#modalRegistro{position:fixed;inset:0;z-index:2000;background:rgba(11,14,21,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+#modalRegistro .adm-card{max-width:760px}
+.rg-topo{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.rg-topo>div{flex:1 1 140px}
+.rg-topo button{flex:1 1 220px;margin-top:0}
+.rg-dica{font-size:.8rem;line-height:1.4;color:var(--text-secondary);margin:8px 0 4px}
+.rg-terr{border-bottom:1px solid var(--glass-border);padding:9px 2px}
+.rg-terr:last-child{border-bottom:0}
+.rg-cab{display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}
+.rg-num{font-weight:800;min-width:44px;font-variant-numeric:tabular-nums}
+.rg-ult{font-size:.78rem;color:var(--text-secondary)}
+.rg-site{font-size:.68rem;padding:2px 8px;border-radius:9999px;background:var(--surface-high);color:var(--text-secondary);font-weight:700}
+.rg-site.andamento{color:#fbbf24}.rg-site.completo{color:#4ade80}
+.rg-linhas{margin:4px 0 0 52px;display:flex;flex-direction:column;gap:2px}
+.rg-linha{font-size:.84rem}
+.rg-linha .rg-aberta{color:#fbbf24;font-weight:600}
+.rg-vazio{font-size:.8rem;color:var(--text-secondary)}
+.rg-aviso{font-size:.78rem;color:#fbbf24}
+.rg-edit{margin:8px 0 4px 0;padding:10px;border:1px solid var(--glass-border);border-radius:12px;background:var(--surface-low)}
+.rg-ent{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-bottom:1px dashed var(--glass-border)}
+.rg-ent:last-of-type{border-bottom:0}
+.rg-ent .rg-nome{grid-column:1/-1}
+.rg-ent label{margin:0 0 2px;font-size:.75rem}
+.rg-ent input{padding:8px 10px;font-size:.9rem}
+.rg-acoes{grid-column:1/-1;display:flex;gap:6px}
+.rg-acoes button,.rg-edit-pe button{margin-top:4px;min-height:36px;padding:7px 12px;font-size:.84rem;width:auto;flex:1}
+.rg-edit-pe{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 </style>
 </head>
 <body>
@@ -516,6 +544,7 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
     </div>
     <button type="button" class="sec hidden" id="btnAdmin" title="Administração"><span>🛡️ Admin</span><span id="badgeNotifAdmin" class="badge-notif-inline hidden">0</span></button>
     <button type="button" class="sec hidden" id="btnGerenciar" title="Gerenciar mapas e permissões">🔑 Gerenciar</button>
+    <button type="button" class="sec hidden" id="btnRegistro" title="Registro de designação de território">📒 Registro</button>
     <div id="divMenuGestao" class="menu-div hidden" aria-hidden="true"></div>
     <button type="button" class="sec" id="btnSenha" title="Trocar minha senha">🔒 Trocar senha</button>
     <button type="button" class="sec" id="btnModoLeve" title="Desativa transparência e desfoque para melhor desempenho" aria-pressed="false"><span>⚡ Modo Leve</span><span id="txtModoLeve" class="modo-leve-pill">Off</span></button>
@@ -693,6 +722,32 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
       </div>
       <div class="adm-foot">
         <div class="msg" id="msgCompartilhar"></div>
+      </div>
+    </div>
+  </div>
+  <div id="modalRegistro" class="hidden" role="dialog" aria-modal="true" aria-labelledby="titRegistro">
+    <div class="adm-card">
+      <div class="adm-head">
+        <strong id="titRegistro">📒 Registro de designação</strong>
+        <button type="button" class="sec" id="btnFecharRegistro">Fechar ✕</button>
+      </div>
+      <div class="adm-body">
+        <div class="rg-topo">
+          <div>
+            <label for="rgAno">Ano de serviço</label>
+            <select id="rgAno"></select>
+          </div>
+          <div>
+            <label for="rgBusca">Território</label>
+            <input id="rgBusca" type="search" placeholder="Ex: 09, 17" autocomplete="off">
+          </div>
+          <button type="button" id="btnRgCopiarTudo">📋 Copiar tudo para a planilha oficial</button>
+        </div>
+        <p class="rg-dica">Na planilha oficial, clique na célula do primeiro nome do território 1 (coluna "Designado para") e cole. Vão os nomes na linha de cima e as datas na de baixo, do território 1 ao 040, nas 4 colunas da folha. A coluna "Última data concluída" não é copiada. Toque num mapa para corrigir, acrescentar ou copiar só ele ou só uma designação.</p>
+        <div id="rgLista"><div class="st">Carregando…</div></div>
+      </div>
+      <div class="adm-foot">
+        <div class="msg" id="msgRegistro"></div>
       </div>
     </div>
   </div>
@@ -1115,11 +1170,13 @@ function atualizarBotoesTopo() {
   var ehAdm = !!(sessao && sessao.admin);
   $("btnGerenciar").classList.toggle("hidden", !podeGer);
   $("btnAdmin").classList.toggle("hidden", !ehAdm);
+  if ($("btnRegistro")) $("btnRegistro").classList.toggle("hidden", !ehAdm);
   if ($("divMenuGestao")) $("divMenuGestao").classList.toggle("hidden", !podeGer && !ehAdm);
   atualizarIdentidadeTopo();
   atualizarBadgeAdmin();
   if (!podeGer && !$("modalGerenciar").classList.contains("hidden")) fecharModalGerenciar();
   if (!ehAdm && !$("painelAdmin").classList.contains("hidden")) fecharModalAdmin();
+  if (!ehAdm && $("modalRegistro") && !$("modalRegistro").classList.contains("hidden")) fecharModalRegistro();
 }
 
 function abrirAbaGer(aba) {
@@ -4041,6 +4098,231 @@ function acaoAdmBtn(texto, cls, payload, msgOk, pergunta) {
   };
   return b;
 }
+
+/* ===== Registro de designação de território (só admin) =====
+   Mostra o registro por território, deixa corrigir e copia no formato da folha oficial
+   (por território: linha de cima com os nomes, linha de baixo com designação/conclusão, 4 colunas). */
+var registroDados = null, registroAberto = "";
+
+function anoServicoDe(ymd) {
+  var m = String(ymd || "").match(/^(\d{4})-(\d{2})/);
+  if (!m) return 0;
+  var y = Number(m[1]), mes = Number(m[2]);
+  return mes >= 9 ? y + 1 : y;
+}
+function anoServicoEntrada(e) { return anoServicoDe(e.des || e.con); }
+
+function entradasDoTerr(terr, ano) {
+  if (!registroDados) return [];
+  return registroDados.entradas.filter(function (e) {
+    return e.terr === terr && (!ano || anoServicoEntrada(e) === ano);
+  }).sort(function (a, b) {
+    var ka = (a.des || a.con || "9999") + (a.con || "9999"), kb = (b.des || b.con || "9999") + (b.con || "9999");
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+}
+
+function ultimaConclusao(terr) {
+  var u = "";
+  (registroDados ? registroDados.entradas : []).forEach(function (e) {
+    if (e.terr === terr && e.con && e.con > u) u = e.con;
+  });
+  return u;
+}
+
+function blocoOficialTerr(terr, ano) {
+  var ents = entradasDoTerr(terr, ano).slice(0, 4);
+  var nomes = [], datas = [];
+  for (var i = 0; i < 4; i++) {
+    var e = ents[i];
+    nomes.push(e ? (e.nome || "") : "", "");
+    datas.push(e ? fmtData(e.des) : "", e ? fmtData(e.con) : "");
+  }
+  return nomes.join("\t") + "\n" + datas.join("\t");
+}
+
+async function copiarTexto(t) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; }
+  } catch (e) {}
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e2) { return false; }
+}
+
+function anoSelecionadoRegistro() { return Number($("rgAno").value) || 0; }
+
+function preencherAnosRegistro() {
+  var sel = $("rgAno"), atual = Number(sel.value) || 0;
+  var anos = {}, hojeAno = anoServicoDe(registroDados.hoje);
+  anos[hojeAno] = true;
+  registroDados.entradas.forEach(function (e) { var a = anoServicoEntrada(e); if (a) anos[a] = true; });
+  var lista = Object.keys(anos).map(Number).sort(function (a, b) { return b - a; });
+  sel.innerHTML = "";
+  lista.forEach(function (a) {
+    var o = document.createElement("option"); o.value = String(a); o.textContent = String(a); sel.appendChild(o);
+  });
+  sel.value = String(lista.indexOf(atual) >= 0 ? atual : hojeAno);
+}
+
+function renderizarRegistro() {
+  var box = $("rgLista");
+  box.innerHTML = "";
+  if (!registroDados) return;
+  var ano = anoSelecionadoRegistro();
+  var busca = String($("rgBusca").value || "").trim();
+  var site = registroDados.site || {};
+  var mostrados = 0;
+  registroDados.ordem.forEach(function (terr) {
+    if (busca && terr.indexOf(busca) !== 0) return;
+    mostrados++;
+    var ents = entradasDoTerr(terr, ano);
+    var div = document.createElement("div"); div.className = "rg-terr";
+    var cab = document.createElement("div"); cab.className = "rg-cab";
+    var num = document.createElement("span"); num.className = "rg-num"; num.textContent = terr;
+    var ult = document.createElement("span"); ult.className = "rg-ult";
+    var u = ultimaConclusao(terr);
+    ult.textContent = "Última conclusão: " + (u ? fmtData(u) : "-");
+    cab.appendChild(num); cab.appendChild(ult);
+    if (site[terr]) {
+      var b = document.createElement("span"); b.className = "rg-site " + site[terr].status;
+      b.textContent = site[terr].status === "completo" ? "site: completo" : site[terr].status === "andamento" ? "site: em andamento" : "site: pendente";
+      cab.appendChild(b);
+    }
+    cab.onclick = function () { registroAberto = registroAberto === terr ? "" : terr; renderizarRegistro(); };
+    div.appendChild(cab);
+    var linhas = document.createElement("div"); linhas.className = "rg-linhas";
+    if (!ents.length) {
+      var v = document.createElement("div"); v.className = "rg-vazio"; v.textContent = "Nenhuma designação neste ano.";
+      linhas.appendChild(v);
+    }
+    ents.forEach(function (e) {
+      var l = document.createElement("div"); l.className = "rg-linha";
+      l.appendChild(document.createTextNode((e.nome || "(sem nome)") + " · " + (fmtData(e.des) || "?") + " → "));
+      if (e.con) l.appendChild(document.createTextNode(fmtData(e.con)));
+      else { var s = document.createElement("span"); s.className = "rg-aberta"; s.textContent = "em andamento"; l.appendChild(s); }
+      linhas.appendChild(l);
+    });
+    if (ents.length > 4) {
+      var av = document.createElement("div"); av.className = "rg-aviso";
+      av.textContent = "A folha tem 4 colunas: as designações a partir da 5ª ficam para uma folha nova e não entram no copiar.";
+      linhas.appendChild(av);
+    }
+    div.appendChild(linhas);
+    if (registroAberto === terr) div.appendChild(editorRegistroTerr(terr, ents));
+    box.appendChild(div);
+  });
+  if (!mostrados) box.innerHTML = '<div class="st">Nenhum território com esse número.</div>';
+}
+
+function campoRg(rotulo, tipo, valor) {
+  var w = document.createElement("div");
+  var lb = document.createElement("label"); lb.textContent = rotulo;
+  var inp = document.createElement("input"); inp.type = tipo; inp.value = valor || ""; inp.autocomplete = "off";
+  w.appendChild(lb); w.appendChild(inp);
+  return { wrap: w, inp: inp };
+}
+
+function editorRegistroTerr(terr, ents) {
+  var ed = document.createElement("div"); ed.className = "rg-edit";
+  function linhaEdicao(e) {
+    var box = document.createElement("div"); box.className = "rg-ent";
+    var cNome = campoRg("Designado para", "text", e ? e.nome : ""); cNome.wrap.className = "rg-nome";
+    var cDes = campoRg("Data da designação", "date", e ? e.des : (registroDados.hoje || ""));
+    var cCon = campoRg("Data da conclusão", "date", e ? e.con : "");
+    box.appendChild(cNome.wrap); box.appendChild(cDes.wrap); box.appendChild(cCon.wrap);
+    var acoes = document.createElement("div"); acoes.className = "rg-acoes";
+    var bSalvar = document.createElement("button"); bSalvar.type = "button"; bSalvar.textContent = e ? "Salvar" : "Adicionar";
+    bSalvar.onclick = function () {
+      salvarRegistroUi(bSalvar, { op: "salvar", id: e ? e.id : "", terr: terr, nome: cNome.inp.value, des: cDes.inp.value, con: cCon.inp.value }, e ? "Salvo." : "Adicionado.");
+    };
+    acoes.appendChild(bSalvar);
+    if (e) {
+      var bApagar = document.createElement("button"); bApagar.type = "button"; bApagar.className = "bad"; bApagar.textContent = "Apagar";
+      bApagar.onclick = function () {
+        if (!confirm("Apagar esta designação do registro (" + (e.nome || "sem nome") + ")?")) return;
+        salvarRegistroUi(bApagar, { op: "apagar", id: e.id }, "Apagado.");
+      };
+      acoes.appendChild(bApagar);
+      var bCopiarUma = document.createElement("button"); bCopiarUma.type = "button"; bCopiarUma.className = "sec"; bCopiarUma.textContent = "📋 Copiar";
+      bCopiarUma.onclick = async function () {
+        var ok = await copiarTexto((e.nome || "") + "\t\n" + fmtData(e.des) + "\t" + fmtData(e.con));
+        msg($("msgRegistro"), ok ? "Designação copiada (" + (e.nome || "sem nome") + "). Na planilha, clique no nome da coluna livre do mapa " + terr + " e cole." : "Não consegui copiar neste aparelho.", ok);
+      };
+      acoes.appendChild(bCopiarUma);
+    }
+    box.appendChild(acoes);
+    return box;
+  }
+  ents.forEach(function (e) { ed.appendChild(linhaEdicao(e)); });
+  var novo = linhaEdicao(null); novo.classList.add("hidden"); ed.appendChild(novo);
+  var pe = document.createElement("div"); pe.className = "rg-edit-pe";
+  var bNovo = document.createElement("button"); bNovo.type = "button"; bNovo.className = "sec"; bNovo.textContent = "+ Nova designação";
+  bNovo.onclick = function () { novo.classList.remove("hidden"); bNovo.classList.add("hidden"); };
+  var bCopiar = document.createElement("button"); bCopiar.type = "button"; bCopiar.className = "sec"; bCopiar.textContent = "📋 Copiar este mapa (todas as colunas)";
+  bCopiar.onclick = async function () {
+    var ok = await copiarTexto(blocoOficialTerr(terr, anoSelecionadoRegistro()));
+    msg($("msgRegistro"), ok ? "Mapa " + terr + " copiado. Na planilha, clique no primeiro nome do mapa " + terr + " e cole." : "Não consegui copiar neste aparelho.", ok);
+  };
+  pe.appendChild(bNovo); pe.appendChild(bCopiar);
+  ed.appendChild(pe);
+  return ed;
+}
+
+async function salvarRegistroUi(btn, payload, msgOk) {
+  btn.disabled = true;
+  var r = await chamar(Object.assign({ acao: "salvarRegistro", token: sessao.token }, payload));
+  btn.disabled = false;
+  if (!r || !r.ok) { msg($("msgRegistro"), (r && r.erro) || "Não foi possível salvar."); return; }
+  registroDados.entradas = r.entradas || registroDados.entradas;
+  preencherAnosRegistro();
+  renderizarRegistro();
+  msg($("msgRegistro"), msgOk, true);
+}
+
+async function carregarRegistro() {
+  $("rgLista").innerHTML = '<div class="st">Carregando…</div>';
+  var r = await chamar({ acao: "registro", token: sessao.token });
+  if (!r || !r.ok) {
+    $("rgLista").innerHTML = "";
+    msg($("msgRegistro"), (r && r.erro) || "Não foi possível carregar o registro.");
+    return;
+  }
+  registroDados = r;
+  preencherAnosRegistro();
+  renderizarRegistro();
+}
+
+function fecharModalRegistro() { $("modalRegistro").classList.add("hidden"); }
+
+$("btnRegistro").onclick = function () {
+  fecharPopoversTopo();
+  if (!sessao || !sessao.admin) return;
+  registroAberto = "";
+  $("rgBusca").value = "";
+  msg($("msgRegistro"), "");
+  $("modalRegistro").classList.remove("hidden");
+  carregarRegistro();
+};
+$("btnFecharRegistro").onclick = fecharModalRegistro;
+$("modalRegistro").onclick = function (e) { if (e.target === $("modalRegistro")) fecharModalRegistro(); };
+$("rgAno").onchange = renderizarRegistro;
+$("rgBusca").oninput = renderizarRegistro;
+$("btnRgCopiarTudo").onclick = async function () {
+  if (!registroDados) return;
+  var ano = anoSelecionadoRegistro();
+  var texto = registroDados.ordem.map(function (t) { return blocoOficialTerr(t, ano); }).join("\n");
+  var ok = await copiarTexto(texto);
+  msg($("msgRegistro"), ok ? "Copiado (" + registroDados.ordem.length + " territórios, ano " + ano + "). Agora cole na planilha oficial." : "Não consegui copiar neste aparelho.", ok);
+};
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !$("modalRegistro").classList.contains("hidden")) fecharModalRegistro();
+});
 
 sessao = lerSessao();
 if (sessao && sessao.token) abrirApp(); else mostrarLogin("login");
