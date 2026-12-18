@@ -671,6 +671,7 @@ var gerenciarCache = null, mapasNovosAtivos = {}, novosItensPendentes = [], preC
 var painelRecolhido = false;
 var mostrarNumeros = (function () { try { return localStorage.getItem("mostrarNumerosMapa") !== "0"; } catch (e) { return true; } })();
 var progTimer = null, ultimoProg = 0, atualizandoProg = false, hashProg = "";
+var versaoProg = "", ultimoProgCompleto = 0, FORCAR_COMPLETO_MS = 180000;
 var emVoo = 0, marcandoQ = {};
 var modoLeveAtivo = false;
 
@@ -733,8 +734,39 @@ function lerCache() {
     return (c && sessao && c.nome === sessao.nome && c.dados) ? c.dados : null;
   } catch (e) { return null; }
 }
-function gravarCache(d) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ nome: sessao.nome, dados: d })); } catch (e) {} }
-function limparCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+function gravarCache(d) {
+  try {
+    var semSvg = Object.assign({}, d); delete semSvg.svg;
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ nome: sessao.nome, dados: semSvg }));
+  } catch (e) {}
+}
+function limparCache() {
+  try { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(CACHE_PROG_KEY); } catch (e) {}
+  versaoProg = ""; ultimoProgCompleto = 0;
+}
+
+// Guarda a última foto do progresso para o mapa abrir já colorido, antes do servidor responder.
+var CACHE_PROG_KEY = "cacheProg";
+function lerCacheProg() {
+  try {
+    var c = JSON.parse(localStorage.getItem(CACHE_PROG_KEY) || "null");
+    return (c && sessao && c.nome === sessao.nome && c.r) ? c.r : null;
+  } catch (e) { return null; }
+}
+function gravarCacheProg(r) { try { localStorage.setItem(CACHE_PROG_KEY, JSON.stringify({ nome: sessao.nome, r: r })); } catch (e) {} }
+
+// Junta a resposta "nada mudou" do servidor com os desenhos que já estão guardados no aparelho.
+function mesclarDadosMapas(r, base) {
+  if (!r || !r.ok || !r.semMudanca) return r;
+  if (!base || !base.mapas) return null;
+  return { ok: true, vm: r.vm, mapas: base.mapas, catalogoMapas: r.catalogoMapas || base.catalogoMapas || [] };
+}
+async function pedirDadosMapas(base) {
+  var r = await chamar({ acao: "dadosMapas", token: sessao.token, vm: (base && base.vm) || "" });
+  var m = mesclarDadosMapas(r, base);
+  if (m) return m;
+  return await chamar({ acao: "dadosMapas", token: sessao.token });
+}
 
 function lerSessao() { try { return JSON.parse(localStorage.getItem("sessao") || "null"); } catch (e) { return null; } }
 function gravarSessao(s) { try { if (s) localStorage.setItem("sessao", JSON.stringify(s)); else localStorage.removeItem("sessao"); } catch (e) {} }
@@ -886,6 +918,7 @@ $("btnRegistrar").onclick = async function () {
 $("btnSair").onclick = function () {
   fecharPopoversTopo();
   sessao = null; dados = null; mapaAtual = null; hashProg = ""; hashAcesso = ""; precisaAtualizarMapas = false;
+  versaoProg = ""; ultimoProgCompleto = 0;
   catalogoMapas = []; minhasSolicitacoesPend = {};
   notificacoesData = { pendencias: { total: 0, contas: 0, senhas: 0, solicitacoes: 0, mapasDesignados: 0, itens: [] }, atividades: [] };
   notifAdmin = { total: 0, contas: 0, senhas: 0, solicitacoes: 0 };
@@ -1783,7 +1816,7 @@ window.addEventListener("focus", function () {
 async function sincronizarMapasSeNecessario() {
   if (!precisaAtualizarMapas || !sessao || !sessao.token) return false;
   precisaAtualizarMapas = false;
-  var rd = await chamar({ acao: "dadosMapas", token: sessao.token });
+  var rd = await pedirDadosMapas(dados);
   if (rd && rd.ok) {
     dados = rd;
     if (Array.isArray(rd.catalogoMapas)) catalogoMapas = rd.catalogoMapas;
@@ -1801,7 +1834,9 @@ async function atualizarProgressoSilencioso(forcar) {
   if (!forcar && Date.now() - ultimoProg < 2500) return;
   atualizandoProg = true;
   try {
-    var r = await chamar({ acao: "progresso", token: sessao.token });
+    var pedido = { acao: "progresso", token: sessao.token };
+    if (versaoProg && Date.now() - ultimoProgCompleto < FORCAR_COMPLETO_MS) pedido.v = versaoProg;
+    var r = await chamar(pedido);
     ultimoProg = Date.now();
     if (!r || !r.ok) {
       if (r && r.sessaoExpirada) {
@@ -1812,6 +1847,7 @@ async function atualizarProgressoSilencioso(forcar) {
     }
     if (emVoo > 0) return;
     pulsarSync();
+    if (r.semMudanca) return; // nada mudou: não precisa redesenhar nada
     var novoHash = JSON.stringify({
       adm: !!r.admin, pg: !!r.podeGerenciar, sl: r.somenteLeituraMapa || {}, f: r.feitas, p: r.pode, pm: r.podeMapa, pa: r.permissoesAte, pma: r.permissoesMapaAte, da: r.designacoesAtivas, md: r.minhasDesignacoes, rf: r.responsaveisFrente, uh: r.ultimoHistorico, nm: r.notasMapa, na: r.notificacoesAdmin, nt: r.notificacoes, cm: r.catalogoMapas
     });
@@ -1843,19 +1879,24 @@ async function abrirApp() {
   iniciarMapa();
   if (sessao && sessao.trocarSenhaObrigatoria) abrirModalSenha(true);
 
-  var pDados = chamar({ acao: "dadosMapas", token: sessao.token });
+  var cache = lerCache();
+  var pDados = pedirDadosMapas(cache);
   var pProg = chamar({ acao: "progresso", token: sessao.token });
 
-  var cache = lerCache();
   if (cache) {
     dados = cache;
     if (Array.isArray(cache.catalogoMapas)) catalogoMapas = cache.catalogoMapas;
+    var progGuardado = lerCacheProg();
+    if (progGuardado) {
+      aplicarProgresso(progGuardado, true);
+      hashAcesso = ""; // a resposta nova do servidor decide se o acesso mudou
+    }
     montarFiltros();
   }
 
   var r = await pDados;
   if (!r.ok && !r.sessaoExpirada) {
-    r = await chamar({ acao: "dadosMapas", token: sessao.token });
+    r = await pedirDadosMapas(cache);
   }
   if (!r.ok) {
     if (r.sessaoExpirada) {
@@ -1929,8 +1970,13 @@ function refazerFiltros() {
   desenhar(true);
 }
 
-function aplicarProgresso(r) {
-  if (!r || !r.ok) return;
+function aplicarProgresso(r, doCache) {
+  if (!r || !r.ok || r.semMudanca) return;
+  if (!doCache) {
+    versaoProg = r.v || "";
+    ultimoProgCompleto = Date.now();
+    gravarCacheProg(r);
+  }
   if (sessao && typeof r.podeGerenciar === "boolean") {
     sessao.admin = !!r.admin;
     sessao.podeGerenciar = !!r.podeGerenciar;
