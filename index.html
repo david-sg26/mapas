@@ -282,11 +282,18 @@ button:disabled{opacity:.55;cursor:default}
 .sel{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .sel button{margin:0;padding:10px 16px;font-size:.88rem;width:auto;min-height:42px;border-radius:12px}
 .sel button.bad{background:var(--error-container);color:var(--on-error-container)}
+button.bad{background:var(--error-container);color:var(--on-error-container)}
+.rf-aviso{font-size:.9rem;line-height:1.45;color:var(--text-secondary);margin:0 0 12px}
+.rf-aviso strong{color:var(--text-primary)}
+.cp-preview{display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:12px;background:var(--surface-lowest);border:1px solid var(--glass-border)}
+.cp-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.cp-acoes button{flex:1 1 160px}
+
 .aviso-perm{font-size:.82rem;color:var(--text-primary);background:var(--surface-high);border:1px solid var(--glass-border);border-radius:14px;padding:9px 12px;margin:4px 0 8px;font-weight:600}
 .resp-box{font-size:.82rem;color:var(--text-secondary);margin:2px 0 6px}
 
 /* Modais Gerenciar, Admin e Senha */
-#painelAdmin,#modalGerenciar,#modalSenha{position:fixed;inset:0;z-index:2000;background:rgba(11,14,21,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+#painelAdmin,#modalGerenciar,#modalSenha,#modalResetFrente,#modalCompartilhar{position:fixed;inset:0;z-index:2000;background:rgba(11,14,21,.72);display:flex;align-items:center;justify-content:center;padding:12px}
 .adm-card{width:100%;max-width:600px;max-height:90dvh;background:var(--glass-modal-bg);backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));border:1px solid var(--glass-border);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--glass-shadow);transition:transform 220ms cubic-bezier(.2,0,0,1),opacity 220ms cubic-bezier(.2,0,0,1)}
 .adm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--glass-border);flex-shrink:0}
 .adm-head strong{font-size:1.02rem}
@@ -633,6 +640,42 @@ button:disabled{opacity:.55;cursor:default}
     </div>
   </div>
 
+  <div id="modalResetFrente" class="hidden" role="dialog" aria-modal="true" aria-labelledby="titResetFrente">
+    <div class="adm-card" style="max-width:440px">
+      <div class="adm-head">
+        <strong id="titResetFrente">Reiniciar frente inteira</strong>
+        <button type="button" class="sec" id="btnFecharResetFrente">Fechar ✕</button>
+      </div>
+      <div class="adm-body">
+        <p class="rf-aviso" id="rfTexto"></p>
+        <label for="rfNome" id="rfLabel">Para confirmar, digite o nome da frente</label>
+        <input id="rfNome" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="bad" id="btnConfirmarResetFrente" disabled>Reiniciar todos os mapas da frente</button>
+      </div>
+      <div class="adm-foot">
+        <div class="msg" id="msgResetFrente"></div>
+      </div>
+    </div>
+  </div>
+  <div id="modalCompartilhar" class="hidden" role="dialog" aria-modal="true" aria-labelledby="titCompartilhar">
+    <div class="adm-card" style="max-width:480px">
+      <div class="adm-head">
+        <strong id="titCompartilhar">Mapa para o WhatsApp</strong>
+        <button type="button" class="sec" id="btnFecharCompartilhar">Fechar ✕</button>
+      </div>
+      <div class="adm-body">
+        <img id="cpPreview" class="cp-preview hidden" alt="Imagem do mapa">
+        <div class="st" id="cpStatus" style="margin:6px 0 4px">Gerando a imagem…</div>
+        <div class="cp-acoes">
+          <button type="button" id="btnCpEnviar" class="hidden">📤 Enviar (WhatsApp)</button>
+          <button type="button" id="btnCpBaixar" class="sec hidden">⬇️ Baixar imagem</button>
+        </div>
+      </div>
+      <div class="adm-foot">
+        <div class="msg" id="msgCompartilhar"></div>
+      </div>
+    </div>
+  </div>
   <div id="modalSenha" class="hidden" role="dialog" aria-modal="true" aria-labelledby="titSenha">
     <div class="adm-card" style="max-width:420px">
       <div class="adm-head">
@@ -1526,6 +1569,7 @@ function iconeAtividade(tipo) {
   if (tipo === "designacao_expirada") return "⏱️";
   if (tipo === "solicitacao_aprovada") return "👍";
   if (tipo === "solicitacao_recusada") return "✖️";
+  if (tipo === "frente_reiniciada") return "🔄";
   return "🔔";
 }
 
@@ -1740,6 +1784,8 @@ document.addEventListener("keydown", function (e) {
   if (!$("modalGerenciar").classList.contains("hidden")) fecharModalGerenciar();
   if (!$("painelAdmin").classList.contains("hidden")) fecharModalAdmin();
   if (!$("modalSenha").classList.contains("hidden")) fecharModalSenha();
+  if (!$("modalResetFrente").classList.contains("hidden")) fecharModalResetFrente();
+  if (!$("modalCompartilhar").classList.contains("hidden")) fecharModalCompartilhar();
 });
 
 function atualizarPillsDesignar() {
@@ -2596,6 +2642,16 @@ function mostrarListaMapas(lista) {
   });
   box.appendChild(wrap);
   box.appendChild(criarBtnSolicitarMapa(false));
+
+  var frenteSel = $("selGrupo").value;
+  if (sessao && sessao.admin && frenteSel) {
+    var selRf = document.createElement("div"); selRf.className = "sel"; selRf.style.marginTop = "10px";
+    var bRf = document.createElement("button"); bRf.type = "button"; bRf.className = "bad";
+    bRf.textContent = "🔄 Reiniciar frente inteira";
+    bRf.onclick = function () { abrirModalResetFrente(frenteSel); };
+    selRf.appendChild(bRf);
+    box.appendChild(selRf);
+  }
 }
 
 function mostrarInfo(m) {
@@ -2760,6 +2816,11 @@ function mostrarInfo(m) {
   gps.onclick = function () { window.open(linkGPS(m.q[primeira][0], m.q[primeira][1]), "_blank"); };
   sel.appendChild(gps);
 
+  var wpp = document.createElement("button"); wpp.type = "button"; wpp.className = "sec";
+  wpp.textContent = "📤 Mapa para o WhatsApp";
+  wpp.onclick = function () { abrirModalCompartilhar(m); };
+  sel.appendChild(wpp);
+
   if (podeGer && !somenteLeitura) {
     var dgBtn = document.createElement("button"); dgBtn.type = "button"; dgBtn.className = "sec";
     dgBtn.textContent = "👤 Designar mapa";
@@ -2815,6 +2876,272 @@ async function marcar(m, q, feita) {
     desenhar(false);
   }
 }
+
+/* ===== Reiniciar frente inteira (só admin) ===== */
+var resetFrenteAtual = "";
+function normNomeFrente(t) { return String(t || "").trim().toLowerCase().replace(/\s+/g, " "); }
+function fecharModalResetFrente() { $("modalResetFrente").classList.add("hidden"); resetFrenteAtual = ""; }
+function abrirModalResetFrente(frente) {
+  resetFrenteAtual = frente;
+  var mapasFrente = (dados && dados.mapas ? dados.mapas : []).filter(function (m) { return m.g === frente; });
+  var comProgresso = mapasFrente.filter(function (m) { return statusMapa(m).feitasN > 0; }).length;
+  var tx = $("rfTexto"); tx.textContent = "";
+  var p1 = document.createElement("span");
+  p1.innerHTML = "Isso reinicia <strong></strong> de uma vez: ";
+  p1.querySelector("strong").textContent = "todos os " + mapasFrente.length + " mapas da frente " + frente;
+  tx.appendChild(p1);
+  tx.appendChild(document.createTextNode(
+    (comProgresso ? comProgresso + (comProgresso === 1 ? " mapa tem" : " mapas têm") + " quadras marcadas, que voltam a ficar pendentes. " : "Nenhum mapa tem quadras marcadas agora. ") +
+    "As designações da frente são encerradas. O histórico de cada mapa fica guardado, mas o progresso não volta pelo site."));
+  $("rfLabel").textContent = "Para confirmar, digite o nome da frente: " + frente;
+  $("rfNome").value = "";
+  $("btnConfirmarResetFrente").disabled = true;
+  msg($("msgResetFrente"), "");
+  $("modalResetFrente").classList.remove("hidden");
+  setTimeout(function () { $("rfNome").focus(); }, 30);
+}
+$("rfNome").oninput = function () {
+  $("btnConfirmarResetFrente").disabled = !resetFrenteAtual || normNomeFrente($("rfNome").value) !== normNomeFrente(resetFrenteAtual);
+};
+$("rfNome").onkeydown = function (e) { if (e.key === "Enter" && !$("btnConfirmarResetFrente").disabled) $("btnConfirmarResetFrente").click(); };
+$("btnFecharResetFrente").onclick = fecharModalResetFrente;
+$("modalResetFrente").onclick = function (e) { if (e.target === $("modalResetFrente")) fecharModalResetFrente(); };
+$("btnConfirmarResetFrente").onclick = async function () {
+  var frente = resetFrenteAtual, b = $("btnConfirmarResetFrente");
+  if (!frente || normNomeFrente($("rfNome").value) !== normNomeFrente(frente)) return;
+  b.disabled = true;
+  msg($("msgResetFrente"), "Reiniciando… não feche esta janela.", true);
+  var r = await chamar({ acao: "reiniciarFrente", token: sessao.token, frente: frente, confirmacao: $("rfNome").value });
+  if (!r.ok) { b.disabled = false; msg($("msgResetFrente"), r.erro || "Não foi possível reiniciar."); return; }
+  await carregarProgresso();
+  desenhar(false);
+  if (mapaAtual) mostrarInfo(mapaAtual);
+  msg($("msgResetFrente"), "Frente " + (r.frente || frente) + " reiniciada: " + r.mapas + (r.mapas === 1 ? " mapa" : " mapas") + " com quadras marcadas voltaram a ficar pendentes.", true);
+  $("rfNome").value = "";
+  resetFrenteAtual = "";
+};
+
+/* ===== Mapa como imagem para o WhatsApp ===== */
+var cpArquivo = null, cpUrl = "";
+function fecharModalCompartilhar() {
+  $("modalCompartilhar").classList.add("hidden");
+  if (cpUrl) { try { URL.revokeObjectURL(cpUrl); } catch (e) {} }
+  cpUrl = ""; cpArquivo = null;
+}
+function nomeArquivoMapa(m) {
+  var base = ("mapa-" + m.n + "-" + m.g).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  return (base || "mapa") + ".png";
+}
+function pontosLatLng(arr, saida) {
+  (arr || []).forEach(function (p) {
+    if (!p) return;
+    if (Array.isArray(p[0]) || (p[0] && typeof p[0] === "object" && p[0].lat !== undefined)) pontosLatLng(p, saida);
+    else if (p.lat !== undefined) saida.push([Number(p.lat), Number(p.lng)]);
+    else if (p.length >= 2) saida.push([Number(p[0]), Number(p[1])]);
+  });
+  return saida;
+}
+function aneisPoligono(c) {
+  if (!c || !c.length) return [];
+  var p0 = c[0];
+  var ehPonto = function (p) { return p && (p.lat !== undefined || (!Array.isArray(p[0]) && p.length >= 2)); };
+  if (ehPonto(p0)) return [pontosLatLng(c, [])];
+  return c.map(function (anel) { return pontosLatLng(anel, []); }).filter(function (a) { return a.length; });
+}
+function mundoPx(lat, lng, z) {
+  var esc = 256 * Math.pow(2, z);
+  var s = Math.sin(Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180);
+  return { x: (lng + 180) / 360 * esc, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * esc };
+}
+function carregarTile(z, x, y) {
+  return new Promise(function (res) {
+    var n = Math.pow(2, z);
+    if (y < 0 || y >= n) { res(null); return; }
+    x = ((x % n) + n) % n;
+    var img = new Image(), feito = false;
+    var fim = function (ok) { if (feito) return; feito = true; res(ok ? img : null); };
+    img.crossOrigin = "anonymous";
+    img.onload = function () { fim(true); };
+    img.onerror = function () { fim(false); };
+    setTimeout(function () { fim(false); }, 9000);
+    img.src = "https://tile.openstreetmap.org/" + z + "/" + x + "/" + y + ".png";
+  });
+}
+function caixaArredondada(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+async function gerarImagemMapa(m) {
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  var W = 1080, TOPO = 190, MH = 1080, RODAPE = 150, H = TOPO + MH + RODAPE, PAD = 80;
+  var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  var ctx = cv.getContext("2d");
+  var FONTE = "'Radio Canada Big', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  var aneis = aneisPoligono(m.c);
+  var qs = Object.keys(m.q || {}).sort(function (a, b) { return a - b; });
+  var f = feitasDe(m);
+  var todos = [];
+  aneis.forEach(function (a) { a.forEach(function (p) { todos.push(p); }); });
+  qs.forEach(function (q) { var ll = m.q[q]; if (ll) todos.push([Number(ll[0]), Number(ll[1])]); });
+  if (!todos.length) throw new Error("Este mapa não tem desenho para gerar a imagem.");
+
+  // Escolhe o zoom das ruas e uma escala para o mapa ocupar bem o quadro
+  var z = 18, larg = 0, alt = 0, cx = 0, cy = 0;
+  for (; z >= 10; z--) {
+    var xs = [], ys = [];
+    todos.forEach(function (p) { var w = mundoPx(p[0], p[1], z); xs.push(w.x); ys.push(w.y); });
+    var mnx = Math.min.apply(null, xs), mxx = Math.max.apply(null, xs), mny = Math.min.apply(null, ys), mxy = Math.max.apply(null, ys);
+    larg = mxx - mnx; alt = mxy - mny; cx = (mnx + mxx) / 2; cy = (mny + mxy) / 2;
+    if (larg <= W - 2 * PAD && alt <= MH - 2 * PAD) break;
+  }
+  var k = Math.min((W - 2 * PAD) / Math.max(larg, 1), (MH - 2 * PAD) / Math.max(alt, 1), 1.9);
+  if (k < 1) k = 1;
+  var px = function (lat, lng) { var w = mundoPx(lat, lng, z); return { x: (w.x - cx) * k + W / 2, y: (w.y - cy) * k + MH / 2 + TOPO }; };
+
+  // Fundo do mapa (ruas do OpenStreetMap); com escala maior usa ruas de um zoom acima, mais nítidas
+  ctx.fillStyle = "#e5e7eb"; ctx.fillRect(0, TOPO, W, MH);
+  var zt = (k > 1.2 && z < 19) ? z + 1 : z, fz = Math.pow(2, zt - z), kt = k / fz, lado = 256 * kt;
+  var cxt = cx * fz, cyt = cy * fz;
+  var tx0 = Math.floor((cxt - W / 2 / kt) / 256), tx1 = Math.floor((cxt + W / 2 / kt) / 256);
+  var ty0 = Math.floor((cyt - MH / 2 / kt) / 256), ty1 = Math.floor((cyt + MH / 2 / kt) / 256);
+  var pedidos = [];
+  for (var tx = tx0; tx <= tx1; tx++) for (var ty = ty0; ty <= ty1; ty++) {
+    (function (tx, ty) { pedidos.push(carregarTile(zt, tx, ty).then(function (img) { return { img: img, tx: tx, ty: ty }; })); })(tx, ty);
+  }
+  var tiles = await Promise.all(pedidos);
+  var faltou = 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, TOPO, W, MH); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  tiles.forEach(function (t) {
+    var dx = (t.tx * 256 - cxt) * kt + W / 2, dy = (t.ty * 256 - cyt) * kt + MH / 2 + TOPO;
+    if (t.img) ctx.drawImage(t.img, Math.floor(dx), Math.floor(dy), Math.ceil(lado) + 1, Math.ceil(lado) + 1);
+    else faltou++;
+  });
+  ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(0, TOPO, W, MH);
+
+  // Contorno do mapa
+  aneis.forEach(function (a) {
+    ctx.beginPath();
+    a.forEach(function (p, i) { var q = px(p[0], p[1]); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(220,38,38,0.10)"; ctx.fill();
+    ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "#dc2626"; ctx.stroke();
+  });
+
+  // Quadras
+  qs.forEach(function (q) {
+    var ll = m.q[q]; if (!ll) return;
+    var c = px(Number(ll[0]), Number(ll[1])), feita = !!f[q], r = 27;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r + 3, 0, Math.PI * 2); ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = feita ? "#16a34a" : "#ffffff"; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = feita ? "#ffffff" : "#1e3a8a"; ctx.stroke();
+    ctx.fillStyle = feita ? "#ffffff" : "#1e3a8a";
+    ctx.font = "700 " + (String(q).length > 1 ? 24 : 27) + "px " + FONTE;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(q), c.x, c.y + 1);
+    if (feita) {
+      ctx.beginPath(); ctx.arc(c.x + r - 2, c.y - r + 2, 12, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.fillStyle = "#16a34a"; ctx.font = "700 17px " + FONTE; ctx.fillText("✓", c.x + r - 2, c.y - r + 3);
+    }
+  });
+  // Crédito obrigatório das ruas
+  ctx.font = "500 18px " + FONTE; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+  var cred = "© colaboradores do OpenStreetMap", cw = ctx.measureText(cred).width;
+  ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(W - cw - 18, TOPO + MH - 30, cw + 18, 30);
+  ctx.fillStyle = "#374151"; ctx.fillText(cred, W - 9, TOPO + MH - 6);
+  ctx.restore();
+
+  // Cabeçalho
+  ctx.fillStyle = "#0f1d3a"; ctx.fillRect(0, 0, W, TOPO);
+  var st = statusMapa(m);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#ffffff";
+  ctx.font = "700 84px " + FONTE; ctx.fillText("Mapa " + m.n, 48, 102);
+  var nome = String(m.nome || "").trim();
+  var sub = m.g + (nome && nome.toLowerCase() !== ("mapa " + m.n).toLowerCase() ? " · " + nome : "");
+  ctx.font = "600 38px " + FONTE; ctx.fillStyle = "#adc6ff";
+  var maxSub = W - 48 - 300;
+  while (ctx.measureText(sub).width > maxSub && sub.length > 4) sub = sub.slice(0, -2).trim() + "…";
+  ctx.fillText(sub, 48, 158);
+  // Selo do progresso
+  var corSelo = st.estado === "completo" ? "#16a34a" : (st.estado === "andamento" ? "#ca8a04" : "#2563eb");
+  caixaArredondada(ctx, W - 290, 46, 242, 100, 22); ctx.fillStyle = corSelo; ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+  ctx.font = "700 50px " + FONTE; ctx.fillText(st.feitasN + "/" + st.total, W - 169, 106);
+  ctx.font = "600 22px " + FONTE; ctx.fillText("quadras feitas", W - 169, 134);
+
+  // Rodapé
+  var yR = TOPO + MH;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, yR, W, RODAPE);
+  ctx.fillStyle = "#e5e7eb"; ctx.fillRect(0, yR, W, 2);
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  var linha1 = st.total ? (st.feitasN === st.total ? "Mapa completo ✓" : (st.feitasN ? st.feitasN + " de " + st.total + " quadras feitas" : "Nenhuma quadra feita ainda")) : "Sem quadras cadastradas";
+  ctx.fillStyle = "#111827"; ctx.font = "700 40px " + FONTE; ctx.fillText(linha1, 48, yR + 54);
+  var hojeTxt = new Date().toLocaleDateString("pt-BR");
+  ctx.fillStyle = "#4b5563"; ctx.font = "500 26px " + FONTE; ctx.fillText("Situação em " + hojeTxt, 48, yR + 104);
+  // Legenda
+  var lx = W - 330, ly = yR + 54;
+  ctx.beginPath(); ctx.arc(lx, ly, 17, 0, Math.PI * 2); ctx.fillStyle = "#16a34a"; ctx.fill();
+  ctx.fillStyle = "#111827"; ctx.font = "600 28px " + FONTE; ctx.fillText("Feita", lx + 30, ly + 1);
+  ctx.beginPath(); ctx.arc(lx + 140, ly, 17, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#1e3a8a"; ctx.stroke();
+  ctx.fillStyle = "#111827"; ctx.fillText("A fazer", lx + 170, ly + 1);
+  ctx.beginPath(); ctx.moveTo(lx - 17, ly + 50); ctx.lineTo(lx + 17, ly + 50); ctx.lineWidth = 7; ctx.strokeStyle = "#dc2626"; ctx.stroke();
+  ctx.fillStyle = "#111827"; ctx.fillText("Limite do mapa", lx + 30, ly + 50);
+
+  var blob = await new Promise(function (res) { cv.toBlob(res, "image/png"); });
+  if (!blob) throw new Error("Não foi possível criar a imagem neste aparelho.");
+  return { blob: blob, semRuas: faltou === tiles.length, faltou: faltou };
+}
+function podeCompartilharArquivo(arq) {
+  try { return !!(arq && navigator.canShare && navigator.share && navigator.canShare({ files: [arq] })); } catch (e) { return false; }
+}
+async function abrirModalCompartilhar(m) {
+  fecharModalCompartilhar();
+  var alvo = m;
+  $("titCompartilhar").textContent = "Mapa " + m.n + " para o WhatsApp";
+  $("cpPreview").classList.add("hidden");
+  $("btnCpEnviar").classList.add("hidden");
+  $("btnCpBaixar").classList.add("hidden");
+  $("cpStatus").textContent = "Gerando a imagem…";
+  msg($("msgCompartilhar"), "");
+  $("modalCompartilhar").classList.remove("hidden");
+  try {
+    var r = await gerarImagemMapa(m);
+    if ($("modalCompartilhar").classList.contains("hidden") || $("titCompartilhar").textContent !== "Mapa " + alvo.n + " para o WhatsApp") return;
+    cpArquivo = new File([r.blob], nomeArquivoMapa(m), { type: "image/png" });
+    cpUrl = URL.createObjectURL(r.blob);
+    $("cpPreview").src = cpUrl;
+    $("cpPreview").classList.remove("hidden");
+    var podeEnviar = podeCompartilharArquivo(cpArquivo);
+    $("btnCpEnviar").classList.toggle("hidden", !podeEnviar);
+    $("btnCpBaixar").classList.remove("hidden");
+    $("cpStatus").textContent = (podeEnviar ? "Toque em Enviar e escolha o WhatsApp." : "Baixe a imagem e envie pelo WhatsApp.") + " Quem receber pode repassar a imagem.";
+    if (r.semRuas) msg($("msgCompartilhar"), "Não deu para carregar as ruas agora; a imagem saiu só com o desenho do mapa.");
+    else if (r.faltou) msg($("msgCompartilhar"), "Algumas partes das ruas não carregaram. Se quiser, feche e gere de novo.");
+  } catch (e) {
+    $("cpStatus").textContent = "";
+    msg($("msgCompartilhar"), (e && e.message) || "Não foi possível gerar a imagem.");
+  }
+}
+$("btnFecharCompartilhar").onclick = fecharModalCompartilhar;
+$("modalCompartilhar").onclick = function (e) { if (e.target === $("modalCompartilhar")) fecharModalCompartilhar(); };
+$("btnCpEnviar").onclick = async function () {
+  if (!cpArquivo) return;
+  try {
+    await navigator.share({ files: [cpArquivo], title: $("titCompartilhar").textContent.replace(" para o WhatsApp", "") });
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    msg($("msgCompartilhar"), "Não deu para abrir o compartilhamento. Use Baixar imagem.");
+  }
+};
+$("btnCpBaixar").onclick = function () {
+  if (!cpUrl || !cpArquivo) return;
+  var a = document.createElement("a");
+  a.href = cpUrl; a.download = cpArquivo.name;
+  document.body.appendChild(a); a.click(); a.remove();
+};
 
 async function reiniciar(m) {
   if (!confirm("Reiniciar o mapa " + m.n + "? Todas as quadras marcadas voltam a ficar pendentes e a designação será encerrada.")) return;
