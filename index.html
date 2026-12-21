@@ -388,6 +388,24 @@ button.bad{background:var(--error-container);color:var(--on-error-container)}
 .banner-novo-txt .st{margin-top:3px;color:var(--text-secondary);font-size:.82rem;line-height:1.35}
 .banner-novo-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .banner-novo-acoes button{width:auto;margin:0;padding:8px 16px;font-size:.84rem;min-height:40px;border-radius:12px}
+/* Programação do dia: mapa de hoje, de amanhã e próximo sugerido de cada frente */
+.prog-box{background:var(--glass-card-bg);border:1px solid var(--glass-border);border-radius:12px;padding:8px 10px;margin:8px 0 6px;display:flex;flex-direction:column;gap:6px}
+.prog-dia-tit{font-size:.8rem;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:6px}
+.prog-dia-tit .prog-data{font-weight:600;color:var(--text-secondary);font-size:.74rem}
+.prog-linha{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:.76rem;color:var(--text-secondary)}
+.prog-frente{font-weight:700;color:var(--text-primary);font-size:.74rem;margin-right:2px}
+.prog-vazio{font-size:.74rem;color:var(--text-secondary)}
+.prog-box button.chip-mapa{width:auto;margin:0;padding:3px 10px;min-height:30px;font-size:.74rem;border-radius:9999px;background:var(--surface-high);color:var(--text-primary);border:1px solid var(--glass-border);font-weight:600;line-height:1.2}
+.prog-box button.chip-mapa.andamento{border-color:var(--status-progress)}
+.prog-box button.chip-mapa.sug{border-color:var(--primary);color:var(--primary)}
+.prog-box details > summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--text-primary);list-style:none;display:flex;align-items:center;gap:6px;min-height:30px}
+.prog-box details > summary::-webkit-details-marker{display:none}
+.prog-box details > summary::after{content:"▾";color:var(--text-secondary);font-size:.8rem}
+.prog-box details[open] > summary::after{content:"▴"}
+.prog-box details .prog-linha{margin-top:4px}
+.prog-sep{height:1px;background:var(--glass-border);margin:2px 0}
+.tag-dia{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:9999px;background:var(--warn-bg);color:var(--status-progress);font-weight:700;font-size:.72rem}
+.tag-sug{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:9999px;background:var(--soft);color:var(--primary);font-weight:700;font-size:.72rem}
 .tag-novo{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:9999px;background:var(--primary);color:var(--on-primary);font-weight:700;font-size:.72rem}
 /* Registro de designação (S-13), só admin */
 #modalRegistro{position:fixed;inset:0;z-index:2000;background:rgba(11,14,21,.72);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -1037,7 +1055,7 @@ $("btnSair").onclick = function () {
   fecharPopoversTopo();
   sessao = null; dados = null; mapaAtual = null; hashProg = ""; hashAcesso = ""; precisaAtualizarMapas = false;
   versaoProg = ""; ultimoProgCompleto = 0;
-  catalogoMapas = []; minhasSolicitacoesPend = {};
+  catalogoMapas = []; minhasSolicitacoesPend = {}; registroResumo = null; registroResumoEm = 0;
   notificacoesData = { pendencias: { total: 0, contas: 0, senhas: 0, solicitacoes: 0, mapasDesignados: 0, itens: [] }, atividades: [] };
   notifAdmin = { total: 0, contas: 0, senhas: 0, solicitacoes: 0 };
   adminListaCache = []; adminFrentesCache = []; gerenciarCache = null; mapasNovosAtivos = {}; novosItensPendentes = [];
@@ -2553,6 +2571,157 @@ function statusMapa(m) {
   return { estado: "pendente", cor: "#2563eb", icone: "○", feitasN: feitasN, total: total };
 }
 
+// ---- Programação do dia (mapa de hoje, de amanhã e próximo sugerido de cada frente) ----
+// Os dias vêm do próprio nome da frente (ex.: "TERÇA", "GRUPO A - SEXTA E SÁBADO").
+var NOMES_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+var registroResumo = null, registroResumoEm = 0, registroResumoCarregando = false, progPorFrenteAberto = false;
+function semAcento(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); }
+function diasDaFrente(nome) {
+  var t = semAcento(nome), dias = [];
+  [["DOMINGO", 0], ["SEGUNDA", 1], ["TERCA", 2], ["QUARTA", 3], ["QUINTA", 4], ["SEXTA", 5], ["SABADO", 6]].forEach(function (d) {
+    if (new RegExp("(^|[^A-Z])" + d[0] + "([^A-Z]|$)").test(t)) dias.push(d[1]);
+  });
+  return dias;
+}
+function resumirRegistro(entradas) {
+  var res = { ultima: {}, aberto: {} };
+  (entradas || []).forEach(function (e) {
+    var t = String(e.terr || "").trim();
+    if (!t) return;
+    if (e.con) { if (!res.ultima[t] || e.con > res.ultima[t]) res.ultima[t] = e.con; }
+    else if (e.des) res.aberto[t] = e.des;
+  });
+  // Um território só conta como aberto se a designação é mais nova que a última conclusão.
+  Object.keys(res.aberto).forEach(function (t) { if (res.ultima[t] && res.ultima[t] >= res.aberto[t]) delete res.aberto[t]; });
+  return res;
+}
+async function carregarResumoRegistro(forcar) {
+  if (!sessao || !sessao.admin || registroResumoCarregando) return;
+  if (!forcar && registroResumoEm && Date.now() - registroResumoEm < (registroResumo ? 10 : 2) * 60 * 1000) return;
+  registroResumoCarregando = true;
+  try {
+    var r = await chamar({ acao: "registro", token: sessao.token });
+    if (r && r.ok) {
+      registroResumo = resumirRegistro(r.entradas);
+      registroResumoEm = Date.now();
+      if (dados && !mapaAtual && $("selMapa").value === "") desenhar(false);
+    } else registroResumoEm = Date.now();
+  } catch (e) { registroResumoEm = Date.now(); }
+  registroResumoCarregando = false;
+}
+function ultimaConclusaoMapa(m) {
+  var d = "", h = ultimoHistorico[chave(m)];
+  if (h && h.data) d = h.data;
+  if (registroResumo) {
+    var rg = registroResumo.ultima[String(m.n)];
+    if (rg && rg > d) d = rg;
+  }
+  return d;
+}
+function calcularProgramacao() {
+  var res = { frentes: [], porFrente: {}, marcas: {} };
+  if (!dados || !dados.mapas) return res;
+  dados.mapas.forEach(function (m, i) {
+    if (!res.porFrente[m.g]) { res.porFrente[m.g] = { frente: m.g, dias: diasDaFrente(m.g), mapas: [], atuais: [], sugerido: null }; res.frentes.push(m.g); }
+    res.porFrente[m.g].mapas.push({ m: m, i: i });
+  });
+  var hoje = new Date().getDay(), amanha = (hoje + 1) % 7;
+  res.hoje = hoje; res.amanha = amanha;
+  res.frentes.forEach(function (g) {
+    var f = res.porFrente[g], candidatos = [];
+    f.mapas.forEach(function (it, ordem) {
+      var st = statusMapa(it.m), desig = designacoesAtivas[chave(it.m)];
+      var aberto = !!(registroResumo && registroResumo.aberto[String(it.m.n)]);
+      if (st.estado === "andamento" || (desig && st.estado !== "completo")) f.atuais.push({ m: it.m, i: it.i, st: st });
+      else if (st.estado === "pendente" && !aberto) candidatos.push({ m: it.m, i: it.i, ultima: ultimaConclusaoMapa(it.m), ordem: ordem });
+    });
+    candidatos.sort(function (a, b) {
+      if (a.ultima !== b.ultima) { if (!a.ultima) return -1; if (!b.ultima) return 1; return a.ultima < b.ultima ? -1 : 1; }
+      return a.ordem - b.ordem;
+    });
+    f.sugerido = candidatos[0] || null;
+    var ehHoje = f.dias.indexOf(hoje) >= 0, ehAmanha = f.dias.indexOf(amanha) >= 0;
+    f.atuais.forEach(function (a) {
+      var k = chave(a.m);
+      if (ehHoje) res.marcas[k] = "hoje"; else if (ehAmanha) res.marcas[k] = "amanha";
+    });
+    if (f.sugerido) res.marcas["sug|" + chave(f.sugerido.m)] = true;
+  });
+  return res;
+}
+function chipMapaProg(item, cls, texto, titulo) {
+  var b = document.createElement("button"); b.type = "button";
+  b.className = "chip-mapa" + (cls ? " " + cls : "");
+  b.textContent = texto;
+  if (titulo) b.title = titulo;
+  b.onclick = function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    abrirPainelMeia();
+    $("selMapa").value = String(item.i);
+    desenhar(true);
+  };
+  return b;
+}
+function linhaFrenteProg(f, mostrarAtuais) {
+  var ln = document.createElement("div"); ln.className = "prog-linha";
+  var nf = document.createElement("span"); nf.className = "prog-frente"; nf.textContent = f.frente;
+  ln.appendChild(nf);
+  if (mostrarAtuais) {
+    if (f.atuais.length) {
+      f.atuais.forEach(function (a) {
+        var desig = designacoesAtivas[chave(a.m)];
+        var t = (a.st.estado === "andamento" ? "◐ " : "👤 ") + "Mapa " + a.m.n + (a.st.estado === "andamento" ? " · " + a.st.feitasN + " de " + a.st.total : "");
+        ln.appendChild(chipMapaProg(a, "andamento", t, desig ? ("Designado para " + desig.nome) : "Em andamento"));
+      });
+    } else {
+      var sv = document.createElement("span"); sv.textContent = "Nenhum em andamento.";
+      ln.appendChild(sv);
+    }
+  }
+  if (f.sugerido) {
+    var lb = document.createElement("span"); lb.textContent = mostrarAtuais ? "Próximo:" : "";
+    if (mostrarAtuais) ln.appendChild(lb);
+    var ult = f.sugerido.ultima ? ("última " + fmtData(f.sugerido.ultima)) : "sem registro de conclusão";
+    ln.appendChild(chipMapaProg(f.sugerido, "sug", "⭐ Mapa " + f.sugerido.m.n + " · " + ult, "Próximo sugerido: o mapa pendente trabalhado há mais tempo"));
+  } else {
+    var sn = document.createElement("span"); sn.textContent = mostrarAtuais ? "Próximo: nenhum pendente livre." : "Nenhum pendente livre.";
+    ln.appendChild(sn);
+  }
+  return ln;
+}
+function blocoProgramacao(prog, frenteSel) {
+  var box = document.createElement("div"); box.className = "prog-box";
+  var frentes = prog.frentes.filter(function (g) { return !frenteSel || g === frenteSel; });
+  if (!frentes.length) return null;
+  [["hoje", prog.hoje, 0, "📅 Hoje"], ["amanha", prog.amanha, 1, "📅 Amanhã"]].forEach(function (d) {
+    var doDia = frentes.filter(function (g) { return prog.porFrente[g].dias.indexOf(d[1]) >= 0; });
+    if (frenteSel && !doDia.length) return;
+    var tit = document.createElement("div"); tit.className = "prog-dia-tit";
+    tit.textContent = d[3] + " · " + NOMES_DIAS[d[1]];
+    var dt = document.createElement("span"); dt.className = "prog-data"; dt.textContent = fmtData(dataLocalYMD(d[2]));
+    tit.appendChild(dt);
+    box.appendChild(tit);
+    if (!doDia.length) {
+      var v = document.createElement("div"); v.className = "prog-vazio"; v.textContent = "Nenhuma frente marcada para " + NOMES_DIAS[d[1]] + ".";
+      box.appendChild(v);
+    }
+    doDia.forEach(function (g) { box.appendChild(linhaFrenteProg(prog.porFrente[g], true)); });
+  });
+  if (frenteSel) {
+    if (!box.childNodes.length) box.appendChild(linhaFrenteProg(prog.porFrente[frenteSel], true));
+    return box;
+  }
+  var sep = document.createElement("div"); sep.className = "prog-sep"; box.appendChild(sep);
+  var det = document.createElement("details");
+  if (progPorFrenteAberto) det.open = true;
+  det.addEventListener("toggle", function () { progPorFrenteAberto = det.open; });
+  var sm = document.createElement("summary"); sm.textContent = "⭐ Próximo sugerido de cada frente";
+  det.appendChild(sm);
+  frentes.forEach(function (g) { det.appendChild(linhaFrenteProg(prog.porFrente[g], false)); });
+  box.appendChild(det);
+  return box;
+}
+
 function atualizarClasseZoomMapa() {
   if (!mapaLeaflet) return;
   var z = mapaLeaflet.getZoom();
@@ -2856,6 +3025,14 @@ function mostrarListaMapas(lista) {
   });
   box.appendChild(barGeral);
 
+  var podeVerProg = !!(sessao && (sessao.admin || sessao.podeGerenciar));
+  var prog = podeVerProg ? calcularProgramacao() : null;
+  if (prog) {
+    var bp = blocoProgramacao(prog, $("selGrupo").value);
+    if (bp) box.appendChild(bp);
+    if (sessao.admin) carregarResumoRegistro(false);
+  }
+
   var listaChips = [
     { id: "todos", label: "Todos (" + cont.todos + ")" },
     { id: "completo", label: "✓ Concluídos (" + cont.completo + ")" },
@@ -2899,6 +3076,8 @@ function mostrarListaMapas(lista) {
     var hist = ultimoHistorico[km];
     var nota = notasMapa[km];
     var pct = st.total ? Math.round((st.feitasN / st.total) * 100) : 0;
+    var marcaDia = prog ? prog.marcas[km] : "";
+    var ehSug = !!(prog && prog.marcas["sug|" + km]);
 
     var b = document.createElement("button"); b.type = "button"; b.className = "item-mapa";
     var linha = document.createElement("div"); linha.className = "item-linha";
@@ -2909,8 +3088,19 @@ function mostrarListaMapas(lista) {
     nm.textContent = (ehLeitura ? "🔒 " : "") + "Mapa " + m.n + ($("selGrupo").value ? "" : " · " + m.g);
     meio.appendChild(nm);
 
-    if (ehNovo || ehLeitura || desig || (hist && hist.data) || (nota && nota.texto)) {
+    if (ehNovo || ehLeitura || desig || (hist && hist.data) || (nota && nota.texto) || marcaDia || ehSug) {
       var sub = document.createElement("div"); sub.className = "item-sub";
+      if (marcaDia) {
+        var tdia = document.createElement("span"); tdia.className = "tag-dia";
+        tdia.textContent = marcaDia === "hoje" ? "📅 Hoje" : "📅 Amanhã";
+        sub.appendChild(tdia);
+      }
+      if (ehSug) {
+        var tsug = document.createElement("span"); tsug.className = "tag-sug";
+        tsug.textContent = "⭐ Próximo";
+        tsug.title = "Próximo sugerido da frente";
+        sub.appendChild(tsug);
+      }
       if (ehNovo) {
         var tnv = document.createElement("span"); tnv.className = "tag-novo";
         tnv.textContent = "✨ Novo";
@@ -4280,6 +4470,7 @@ async function salvarRegistroUi(btn, payload, msgOk) {
   btn.disabled = false;
   if (!r || !r.ok) { msg($("msgRegistro"), (r && r.erro) || "Não foi possível salvar."); return; }
   registroDados.entradas = r.entradas || registroDados.entradas;
+  registroResumo = resumirRegistro(registroDados.entradas); registroResumoEm = Date.now();
   preencherAnosRegistro();
   renderizarRegistro();
   msg($("msgRegistro"), msgOk, true);
@@ -4294,6 +4485,7 @@ async function carregarRegistro() {
     return;
   }
   registroDados = r;
+  registroResumo = resumirRegistro(r.entradas); registroResumoEm = Date.now();
   preencherAnosRegistro();
   renderizarRegistro();
 }
